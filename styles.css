@@ -1355,6 +1355,11 @@ tr.month-row td {
 .edit-campos .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 
 /* ---------- 13. Modales Luxury ---------- */
+body.modal-open {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
 .modal {
   position: fixed;
   inset: 0;
@@ -1363,23 +1368,27 @@ tr.month-row td {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  padding: 16px;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
 }
 
 .modal-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 24px 24px 0 0;
-  padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 24px;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
   width: 100%;
   max-width: 660px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-height: 90dvh;
+  gap: 16px;
+  max-height: 88dvh;
   overflow-y: auto;
-  box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.5);
+  overscroll-behavior: contain;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.55);
 }
 
 .modal-head { display: flex; justify-content: space-between; align-items: center; }
@@ -3222,6 +3231,177 @@ tr.month-row td {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- 22. Vitaminas / Medicamentos Recurrentes ---------- */
+.vit-rec-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vit-rec-toggle {
+  justify-content: flex-start;
+  padding: 11px 14px;
+  font-size: 0.88rem;
+}
+
+.vit-rec-toggle small {
+  color: var(--text-2);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.vit-rec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--brand-accent) 34%, var(--border));
+}
+
+.vit-rec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-rec-horas {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  transition: all 0.16s ease;
+}
+
+.chip-rec-horas:hover {
+  border-color: var(--brand-accent);
+  color: var(--text);
+}
+
+.chip-rec-horas.active {
+  background: color-mix(in srgb, var(--brand-primary) 24%, var(--surface));
+  border-color: var(--brand-accent);
+  color: var(--brand-accent);
+}
+
+.vit-rec-resumen {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px dashed color-mix(in srgb, var(--brand-accent) 45%, var(--border));
+  font-size: 0.78rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.vit-rec-resumen strong {
+  color: var(--text);
+}
+
+.vit-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.18);
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  color: #c4b5fd;
+  margin-left: 5px;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] .vit-rec-badge {
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.12);
+}
+
+.past-btn.vit-rec-card {
+  width: 100%;
+  border-radius: 14px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.vit-rec-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.vit-rec-card-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.vit-rec-card-prog {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--brand-accent);
+  white-space: nowrap;
+}
+
+.vit-rec-card-sub {
+  font-size: 0.76rem;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.past-btn.vit-rec-due {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.18);
+}
+
+.past-btn.vit-rec-due .vit-rec-card-prog {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fbbf24;
+}
+
+:root[data-theme="light"] .past-btn.vit-rec-due .vit-rec-card-prog {
+  color: #b45309;
+}
+
+.past-btn.vit-rec-wait {
+  border-color: rgba(25, 158, 112, 0.55);
+  background: rgba(25, 158, 112, 0.12);
+}
+
+.past-btn.vit-rec-wait .vit-rec-card-prog {
+  background: rgba(25, 158, 112, 0.2);
+  border-color: rgba(25, 158, 112, 0.45);
+  color: #199e70;
+}
+
+.past-btn.vit-rec-done {
+  border-color: rgba(25, 158, 112, 0.65);
+  background: rgba(25, 158, 112, 0.18);
+  opacity: 0.88;
+}
+
 
 
 

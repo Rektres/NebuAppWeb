@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.6.1">
+  <link rel="stylesheet" href="styles.css?v=3.7.0">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -707,10 +707,10 @@
         </div>
 
         <form id="formVitaminaTipo" class="card form-card">
-          <h2>Mis vitaminas</h2>
+          <h2>Agregar vitamina o medicamento</h2>
           <div class="form-grid">
             <label>Nombre
-              <input type="text" id="vitTipoNombre" maxlength="60" placeholder="Nombre de la vitamina" required>
+              <input type="text" id="vitTipoNombre" maxlength="60" placeholder="Nombre de la vitamina o medicamento" required>
             </label>
             <label>Cantidad por defecto
               <input type="number" id="vitTipoGotas" step="any" inputmode="decimal" value="5">
@@ -733,6 +733,36 @@
               <input type="time" id="vitTipoHoraSugerida">
             </label>
           </div>
+
+          <div class="vit-rec-box">
+            <label class="check-pill vit-rec-toggle">
+              <input type="checkbox" id="vitTipoRecurrente">
+              <span>🔁 Recurrente <small>(programar cada X horas por X días)</small></span>
+            </label>
+            <div id="vitTipoRecurrentePanel" class="vit-rec-panel hidden">
+              <div class="fila-2">
+                <label>Cada cuántas horas
+                  <input type="number" id="vitTipoCadaHoras" min="1" max="72" step="1" inputmode="numeric" value="8" placeholder="Ej: 8">
+                </label>
+                <label>Por cuántos días
+                  <input type="number" id="vitTipoDias" min="1" max="90" step="1" inputmode="numeric" value="5" placeholder="Ej: 5">
+                </label>
+              </div>
+              <div class="vit-rec-chips" id="vitRecChips">
+                <span style="font-size:0.74rem; color:var(--text-2);">Frecuencias rápidas:</span>
+                <button type="button" class="chip-rec-horas" data-horas="4">c/4h (6/día)</button>
+                <button type="button" class="chip-rec-horas" data-horas="6">c/6h (4/día)</button>
+                <button type="button" class="chip-rec-horas active" data-horas="8">c/8h (3/día)</button>
+                <button type="button" class="chip-rec-horas" data-horas="12">c/12h (2/día)</button>
+                <button type="button" class="chip-rec-horas" data-horas="24">c/24h (1/día)</button>
+              </div>
+              <label class="field-label">Inicio de la 1.ª toma (fecha y hora)
+                <input type="datetime-local" id="vitTipoRecInicio">
+              </label>
+              <div id="vitTipoRecResumen" class="vit-rec-resumen"></div>
+            </div>
+          </div>
+
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <span style="font-size:0.8rem; color:var(--text-2);">Sugerencias rápidas:</span>
             <button type="button" class="chip-add-vit" data-nombre="Hierro" data-gotas="5" data-unidad="gotas" data-hora="08:00">＋ Hierro (8:00)</button>
@@ -740,8 +770,13 @@
             <button type="button" class="chip-add-vit" data-nombre="Vitamina D" data-gotas="5" data-unidad="gotas" data-hora="20:15">＋ Vitamina D (20:15)</button>
           </div>
           <button type="submit" class="btn-primary">＋ Agregar a mi lista</button>
-          <div id="vitTipoLista" class="table-wrap past-lista"></div>
         </form>
+
+        <div class="card table-card" id="cardVitTipoLista">
+          <h2>📋 Mis vitaminas y medicamentos</h2>
+          <p class="form-hint" style="margin-bottom:8px;">Toca <strong>✏️</strong> para editar nombre, dosis, unidad o recurrencia.</p>
+          <div id="vitTipoLista" class="table-wrap past-lista"></div>
+        </div>
 
         <div class="card table-card">
           <h2>Historial por nombre</h2>
@@ -1220,10 +1255,10 @@
     <div class="modal-card">
       <div class="modal-head">
         <h2 id="editTitulo">Editar registro</h2>
-        <button id="editClose" class="icon-btn">✕</button>
+        <button type="button" id="editClose" class="icon-btn">✕</button>
       </div>
       <div id="editCampos" class="edit-campos"></div>
-      <button id="editGuardar" class="btn-primary">Guardar cambios</button>
+      <button type="button" id="editGuardar" class="btn-primary">Guardar cambios</button>
     </div>
   </div>
 
@@ -1436,8 +1471,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.6.1"></script>
-  <script src="whatsapp.js?v=3.6.1"></script>
-  <script src="app.js?v=3.6.1"></script>
+  <script src="config.js?v=3.7.0"></script>
+  <script src="whatsapp.js?v=3.7.0"></script>
+  <script src="app.js?v=3.7.0"></script>
 </body>
 </html>
