@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.7.0">
+  <link rel="stylesheet" href="styles.css?v=3.8.0">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -589,24 +589,8 @@
             <div id="platoBusquedaResultados" class="alimentos-grid hidden"></div>
           </div>
 
-          <!-- Plato visual de 5 grupos (permite múltiples alimentos por grupo) -->
+          <!-- Plato visual de 5 grupos (al tocar cada categoría se abre su modal de opciones) -->
           <div id="platoVisualSlots" class="plato-visual-grid"></div>
-
-          <!-- Panel de selección por grupo -->
-          <div id="platoSelectorGrupoWrap" class="comida-selector-box hidden">
-            <div class="comida-selector-head">
-              <div>
-                <strong id="platoSelectorTitulo" style="font-size:0.88rem; display:block;">Selecciona ingredientes</strong>
-                <small style="font-size:0.73rem; color:var(--text-2);">Puedes marcar todos los alimentos que quieras en esta categoría</small>
-              </div>
-              <button type="button" id="platoSelectorClose" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;">✓ Listo</button>
-            </div>
-            <div class="search-lupa-wrap">
-              <span class="search-lupa-icon" aria-hidden="true">🔍</span>
-              <input type="search" id="platoSelectorSearch" placeholder="Buscar alimento en este grupo…">
-            </div>
-            <div id="platoSelectorOpciones" class="alimentos-grid"></div>
-          </div>
 
           <!-- Selector de Aliños Opcionales -->
           <div class="alinos-opcionales-box">
@@ -1292,6 +1276,29 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL SELECTOR DE ALIMENTOS POR CATEGORÍA (COMIDAS) ==================== -->
+  <div id="platoSelectorGrupoWrap" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="platoSelectorTitulo">
+    <div class="modal-card plato-selector-modal-card" id="platoSelectorModalCard">
+      <div class="modal-head">
+        <div>
+          <h2 id="platoSelectorTitulo">Selecciona ingredientes</h2>
+          <p id="platoSelectorSubtitulo" style="font-size:0.78rem; color:var(--text-2); margin:2px 0 0;">Puedes marcar todos los alimentos que quieras en esta categoría</p>
+        </div>
+        <button type="button" id="platoSelectorCloseX" class="icon-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="search-lupa-wrap">
+        <span class="search-lupa-icon" aria-hidden="true">🔍</span>
+        <input type="search" id="platoSelectorSearch" placeholder="Buscar alimento en este grupo…">
+        <button type="button" id="platoSelectorSearchClear" class="search-clear-btn hidden" title="Limpiar búsqueda">✕</button>
+      </div>
+      <div id="platoSelectorOpciones" class="alimentos-grid plato-selector-modal-grid"></div>
+      <div class="plato-selector-modal-footer">
+        <button type="button" id="platoSelectorLimpiar" class="btn-secondary hidden">🧹 Vaciar categoría</button>
+        <button type="button" id="platoSelectorClose" class="btn-primary">✓ Listo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL DE DETALLE DE COMIDA Y ALERGIAS ==================== -->
   <div id="comidaModal" class="modal hidden">
     <div class="modal-card">
@@ -1471,8 +1478,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.7.0"></script>
-  <script src="whatsapp.js?v=3.7.0"></script>
-  <script src="app.js?v=3.7.0"></script>
+  <script src="config.js?v=3.8.0"></script>
+  <script src="whatsapp.js?v=3.8.0"></script>
+  <script src="app.js?v=3.8.0"></script>
 </body>
 </html>

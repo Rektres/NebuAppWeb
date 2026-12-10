@@ -3180,6 +3180,40 @@ function renderAlinosSelector(ctx) {
   }).join('');
 }
 
+let platoSelectorScrollY = 0;
+
+function abrirSelectorGrupoModal(grupoKey) {
+  if (!grupoKey) return;
+  const yaAbierto = !$('platoSelectorGrupoWrap')?.classList.contains('hidden');
+  comidaGrupoActivo = grupoKey;
+  if ($('platoSelectorSearch')) $('platoSelectorSearch').value = '';
+  if (!yaAbierto) {
+    platoSelectorScrollY = window.scrollY || window.pageYOffset || 0;
+    document.body.classList.add('modal-open');
+  }
+  const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
+  renderPlatoVisualSlots(ctx);
+  renderSelectorGrupoComida(ctx);
+}
+
+function cerrarSelectorGrupoModal() {
+  const estabaAbierto = !$('platoSelectorGrupoWrap')?.classList.contains('hidden');
+  comidaGrupoActivo = null;
+  $('platoSelectorGrupoWrap')?.classList.add('hidden');
+  if (estabaAbierto) {
+    if (!document.querySelector('.modal:not(.hidden)')) {
+      document.body.classList.remove('modal-open');
+    }
+    try {
+      window.scrollTo({ top: platoSelectorScrollY, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, platoSelectorScrollY);
+    }
+  }
+  const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
+  renderPlatoVisualSlots(ctx);
+}
+
 function renderSelectorGrupoComida(ctx) {
   const wrap = $('platoSelectorGrupoWrap');
   if (!wrap) return;
@@ -3191,11 +3225,29 @@ function renderSelectorGrupoComida(ctx) {
   if (!gInfo) return;
 
   wrap.classList.remove('hidden');
+  const modalCard = $('platoSelectorModalCard');
+  if (modalCard) modalCard.style.setProperty('--grupo-color', gInfo.color || 'var(--brand-primary)');
+
   const selArr = Array.isArray(comidaDraftPlato[gInfo.key]) ? comidaDraftPlato[gInfo.key] : [];
   const selSet = new Set(selArr);
   const nuevosSet = new Set(comidaDraftNuevos);
   $('platoSelectorTitulo').textContent = `${gInfo.icono} Elige ${gInfo.nombre} (${selSet.size} seleccionado${selSet.size === 1 ? '' : 's'} · Semana ${ctx.semanaActual})`;
-  const search = ($('platoSelectorSearch')?.value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const rawSearch = ($('platoSelectorSearch')?.value || '').trim();
+  const search = rawSearch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if ($('platoSelectorSearchClear')) {
+    $('platoSelectorSearchClear').classList.toggle('hidden', !rawSearch);
+  }
+  if ($('platoSelectorLimpiar')) {
+    $('platoSelectorLimpiar').classList.toggle('hidden', selSet.size === 0);
+    $('platoSelectorLimpiar').textContent = `🧹 Vaciar (${selSet.size})`;
+  }
+  if ($('platoSelectorClose')) {
+    $('platoSelectorClose').textContent = selSet.size > 0
+      ? `✓ Listo (${selSet.size} elegido${selSet.size === 1 ? '' : 's'})`
+      : '✓ Listo';
+  }
+
   const bloqueados = ctx.bloqueadosPorGrupo[gInfo.key] || new Set();
 
   const items = ctx.alimentosPrincipales
@@ -3217,11 +3269,12 @@ function renderSelectorGrupoComida(ctx) {
       return aProb - bProb;
     });
 
-  const quitarBtn = selSet.size > 0
-    ? '<button type="button" class="alimento-item" data-pick-alimento="__clear__"><span>✕</span><div class="alimento-info"><strong>Vaciar esta categoría</strong><small>Quitar seleccionados de este grupo</small></div></button>'
-    : '';
+  if (!items.length) {
+    $('platoSelectorOpciones').innerHTML = `<p class="empty-msg" style="grid-column:1 / -1;">No se encontraron alimentos para "${escapeHtml(rawSearch)}" en ${escapeHtml(gInfo.nombre)}.</p>`;
+    return;
+  }
 
-  $('platoSelectorOpciones').innerHTML = quitarBtn + items.map((a) => {
+  $('platoSelectorOpciones').innerHTML = items.map((a) => {
     const seleccionado = selSet.has(a.id);
     const bloqSemana = bloqueados.has(a.id);
     const esNuevo = !ctx.probadosHistoricos.has(a.id);
@@ -3634,13 +3687,31 @@ $('btnLimpiarPlato')?.addEventListener('click', () => {
 });
 $('btnCancelarEditPlato')?.addEventListener('click', cancelarEdicionPlato);
 
-$('platoSelectorClose')?.addEventListener('click', () => {
-  comidaGrupoActivo = null;
-  renderComidas();
+$('platoSelectorClose')?.addEventListener('click', cerrarSelectorGrupoModal);
+$('platoSelectorCloseX')?.addEventListener('click', cerrarSelectorGrupoModal);
+$('platoSelectorGrupoWrap')?.addEventListener('click', (e) => {
+  if (e.target === $('platoSelectorGrupoWrap')) cerrarSelectorGrupoModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('platoSelectorGrupoWrap')?.classList.contains('hidden')) {
+    cerrarSelectorGrupoModal();
+  }
 });
 $('platoSelectorSearch')?.addEventListener('input', () => {
   const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
   renderSelectorGrupoComida(ctx);
+});
+$('platoSelectorSearchClear')?.addEventListener('click', () => {
+  if ($('platoSelectorSearch')) $('platoSelectorSearch').value = '';
+  const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
+  renderSelectorGrupoComida(ctx);
+});
+$('platoSelectorLimpiar')?.addEventListener('click', () => {
+  if (!comidaGrupoActivo) return;
+  const actuales = comidaDraftPlato[comidaGrupoActivo] || [];
+  comidaDraftNuevos = comidaDraftNuevos.filter((x) => !actuales.includes(x));
+  comidaDraftPlato[comidaGrupoActivo] = [];
+  renderComidas();
 });
 
 $('platoBusquedaRapida')?.addEventListener('input', () => {
@@ -3702,12 +3773,7 @@ $('platoVisualSlots')?.addEventListener('click', (e) => {
   }
   const slot = e.target.closest('.plato-slot');
   if (!slot) return;
-  const g = slot.dataset.grupo;
-  comidaGrupoActivo = comidaGrupoActivo === g ? null : g;
-  if ($('platoSelectorSearch')) $('platoSelectorSearch').value = '';
-  const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
-  renderPlatoVisualSlots(ctx);
-  renderSelectorGrupoComida(ctx);
+  abrirSelectorGrupoModal(slot.dataset.grupo);
 });
 
 $('platoSelectorOpciones')?.addEventListener('click', (e) => {
@@ -6738,8 +6804,8 @@ const TUTORIALES_MODULOS = {
         posicion: 'bottom',
       },
       {
-        titulo: '🥗 Plato Dinámico de 5 Grupos y Botón "Nuevo"',
-        texto: 'Toca cada categoría (<strong>Verdura, Fruta, Proteína, Grasa, Cereal/Tubérculo</strong>) para elegir uno o varios ingredientes. En cada alimento agregado puedes pulsar <strong>＋ Nuevo</strong> (<strong>✨ Nuevo ✓</strong>) para marcar si fue nuevo en ese plato.',
+        titulo: '🥗 Plato Dinámico de 5 Grupos (Modal por Categoría)',
+        texto: 'Toca cada categoría (<strong>Verdura, Fruta, Proteína, Grasa, Cereal/Tubérculo</strong>) para abrir un <strong>modal con todas sus opciones</strong> y elegir uno o varios ingredientes. En cada alimento agregado puedes pulsar <strong>＋ Nuevo</strong> (<strong>✨ Nuevo ✓</strong>) para marcar si fue nuevo en ese plato.',
         selector: '#platoVisualSlots',
         posicion: 'top',
       },

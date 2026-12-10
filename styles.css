@@ -3402,6 +3402,40 @@ body.modal-open {
   opacity: 0.88;
 }
 
+/* ---------- 23. Modal Selector de Alimentos por Categoría (Comidas) ---------- */
+.plato-selector-modal-card {
+  border-top: 4px solid var(--grupo-color, var(--brand-primary));
+  gap: 14px;
+}
+
+.plato-selector-modal-grid {
+  max-height: 54vh;
+  min-height: 150px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+
+.plato-selector-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.plato-selector-modal-footer .btn-primary {
+  flex: 1 1 140px;
+}
+
+.plato-selector-modal-footer .btn-secondary {
+  flex: 0 1 auto;
+  padding: 12px 14px;
+  font-size: 0.86rem;
+}
+
+
 
 
 
