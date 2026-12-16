@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.9.1">
+  <link rel="stylesheet" href="styles.css?v=3.9.2">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -1133,7 +1133,7 @@
       <!-- ==================== NOTIFICACIONES WHATSAPP (SOLO ADMIN / DESBLOQUEADOS) ==================== -->
       <div id="cfgWspSectionWrap">
       <div class="field-label" style="border-top:1px solid var(--border); padding-top:16px; margin-top:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <span>💬 Notificaciones de WhatsApp</span>
           <label class="check-pill" style="flex:none; padding:6px 12px; margin:0;">
             <input type="checkbox" id="cfgWspEnabled"> <span style="font-size:0.82rem;">Activar</span>
@@ -1181,7 +1181,7 @@
         </div>
 
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
             <label class="field-label" style="margin-bottom:0;" for="cfgWspTarget">Destinatario (Grupo / Teléfonos)</label>
             <div style="display:flex; gap:6px;">
               <button type="button" id="cfgWspSetGroupBtn" class="btn-secondary" style="font-size:0.75rem; padding:4px 8px; background:rgba(25, 158, 112, 0.15); border-color:#199e70; color:#199e70;" title="Dejar solo el grupo Alertas Nebubu">🎯 Solo Grupo</button>
@@ -1334,10 +1334,10 @@
         </label>
       </div>
 
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" id="comidaModalEditar" class="btn-secondary" style="flex:1;">✏️ Editar composición</button>
-        <button id="comidaModalGuardar" class="btn-primary" style="flex:1;">Guardar evaluación</button>
-        <button id="comidaModalEliminar" class="btn-danger" style="flex:none; padding:0 16px;">🗑</button>
+      <div class="modal-actions">
+        <button type="button" id="comidaModalEditar" class="btn-secondary">✏️ Editar</button>
+        <button id="comidaModalGuardar" class="btn-primary">💾 Guardar</button>
+        <button id="comidaModalEliminar" class="btn-danger" aria-label="Eliminar plato" title="Eliminar plato">🗑</button>
       </div>
     </div>
   </div>
@@ -1363,9 +1363,9 @@
           <input type="time" id="controlAgendarHora" value="10:00" required>
         </label>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" id="controlAgendarPosponer" class="btn-secondary" style="flex:1;">Más tarde</button>
-        <button type="button" id="controlAgendarGuardar" class="btn-primary" style="flex:1;">📅 Guardar cita</button>
+      <div class="modal-actions">
+        <button type="button" id="controlAgendarPosponer" class="btn-secondary">Más tarde</button>
+        <button type="button" id="controlAgendarGuardar" class="btn-primary">📅 Guardar cita</button>
       </div>
     </div>
   </div>
@@ -1410,10 +1410,10 @@
         </div>
         <textarea id="ctrlRegObs" rows="3" maxlength="1000" placeholder="Indicaciones del pediatra/enfermera, vacunas, alimentación, desarrollo psicomotor…"></textarea>
       </label>
-      <div style="display:flex; gap:8px;">
-        <button type="button" id="controlRegistroCancelar" class="btn-secondary" style="flex:1;">Cancelar</button>
-        <button type="button" id="controlRegistroGuardar" class="btn-primary" style="flex:1;">💾 Guardar control</button>
-        <button type="button" id="controlRegistroEliminar" class="btn-danger hidden" style="margin-top:0; flex:0 0 auto; padding:0 14px;" title="Eliminar / limpiar este control">🗑</button>
+      <div class="modal-actions">
+        <button type="button" id="controlRegistroCancelar" class="btn-secondary">Cancelar</button>
+        <button type="button" id="controlRegistroGuardar" class="btn-primary">💾 Guardar control</button>
+        <button type="button" id="controlRegistroEliminar" class="btn-danger hidden" aria-label="Eliminar control" title="Eliminar / limpiar este control">🗑</button>
       </div>
     </div>
   </div>
@@ -1433,9 +1433,9 @@
         <input type="search" id="alergiasModalSearch" placeholder="Buscar alimento por nombre…">
       </div>
       <div id="alergiasModalCategorias" class="alergias-modal-categorias"></div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" id="alergiasModalCancelar" class="btn-secondary" style="flex:1;">Cancelar</button>
-        <button type="button" id="alergiasModalGuardar" class="btn-primary" style="flex:1;">💾 Guardar alergias</button>
+      <div class="modal-actions">
+        <button type="button" id="alergiasModalCancelar" class="btn-secondary">Cancelar</button>
+        <button type="button" id="alergiasModalGuardar" class="btn-primary">💾 Guardar alergias</button>
       </div>
     </div>
   </div>
@@ -1471,9 +1471,9 @@
           </label>
         </div>
         <div id="solAccesoFeedback" class="sol-acceso-feedback hidden"></div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" id="solicitudAccesoCancelar" class="btn-secondary" style="flex:1;">Cancelar</button>
-          <button type="submit" id="solicitudAccesoEnviar" class="btn-primary" style="flex:1;">📨 Enviar solicitud</button>
+        <div class="modal-actions">
+          <button type="button" id="solicitudAccesoCancelar" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="solicitudAccesoEnviar" class="btn-primary">📨 Enviar solicitud</button>
         </div>
       </form>
     </div>
@@ -1486,8 +1486,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.9.1"></script>
-  <script src="whatsapp.js?v=3.9.1"></script>
-  <script src="app.js?v=3.9.1"></script>
+  <script src="config.js?v=3.9.2"></script>
+  <script src="whatsapp.js?v=3.9.2"></script>
+  <script src="app.js?v=3.9.2"></script>
 </body>
 </html>
