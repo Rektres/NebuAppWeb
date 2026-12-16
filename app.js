@@ -329,7 +329,7 @@ function tablaHTML(headers, grupos, filaFn, subtotalFn, subtotalMesFn) {
   const cols = headers.length + 1;
   const hoy = dayKey(new Date());
   const meses = agruparPorMesYSemana([...grupos.entries()]);
-  let html = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>`;
+  let html = `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}<th class="acciones-th"></th></tr></thead><tbody>`;
 
   for (const grupoMes of meses) {
     if (grupoMes.actual) {
@@ -878,7 +878,7 @@ function renderVitaminaTipos() {
     : '<p class="empty-msg">Agrega vitaminas a tu lista abajo</p>';
 
   $('vitTipoLista').innerHTML = lista.length
-    ? `<table><tbody>${lista.map((v) => {
+    ? `<div class="vit-lista-rows">${lista.map((v) => {
         const meta = obtenerMetaVitamina(v);
         const dosisTxt = formatearDosisVitamina(obtenerDosisVitaminaDefault(v, meta), meta.unidad);
         const badgeHora = meta.hora_sugerida ? `<span class="vit-hora-badge" title="Hora sugerida">⏰ ${escapeHtml(meta.hora_sugerida)}</span>` : '';
@@ -887,8 +887,19 @@ function renderVitaminaTipos() {
           const est = calcularEstadoRecurrente(v, meta);
           badgeRec = `<span class="vit-rec-badge" title="Tratamiento recurrente">🔁 c/${meta.cada_horas}h · ${meta.dias}d (${est.tomadasCount}/${est.totalTomas})</span>`;
         }
-        return `<tr><td><strong>${escapeHtml(v.nombre)}</strong>${badgeHora}${badgeRec}</td><td>${escapeHtml(dosisTxt)}</td>${accionesTd('vitaminas_tipos', v.id)}</tr>`;
-      }).join('')}</tbody></table>`
+        const badgesHtml = (badgeHora || badgeRec) ? `<div class="vit-item-badges">${badgeHora}${badgeRec}</div>` : '';
+        return `
+          <div class="vit-lista-row">
+            <div class="vit-lista-info">
+              <div class="vit-lista-top">
+                <strong class="vit-item-nombre">${escapeHtml(v.nombre)}</strong>
+                <span class="vit-item-dosis">${escapeHtml(dosisTxt)}</span>
+              </div>
+              ${badgesHtml}
+            </div>
+            <div class="vit-lista-actions">${botonesEdit('vitaminas_tipos', v.id)}</div>
+          </div>`;
+      }).join('')}</div>`
     : '<p class="empty-msg">Aún no agregas vitaminas a tu lista</p>';
 
   const mapa = new Map((cache.vitaminas_tipos || []).map((v) => [String(v.id), v]));
@@ -955,13 +966,13 @@ function renderVitaminaTipos() {
     (item) => {
       const nombre = item.vit ? item.vit.nombre : 'Vitamina';
       const dosisTxt = formatearDosisVitamina(item.gotas, item.meta.unidad);
-      const horaTxt = item.hora ? ` · ${item.hora}` : (item.meta.hora_sugerida ? ` · ⏰ ${item.meta.hora_sugerida}` : '');
+      const horaSolo = item.hora ? item.hora : (item.meta.hora_sugerida ? `⏰ ${item.meta.hora_sugerida}` : '');
       const recTag = item.esRecurrente
-        ? `<span class="vit-rec-badge">🔁 Toma ${item.numero}/${item.total}</span>`
+        ? `<div class="vit-item-badges"><span class="vit-rec-badge">🔁 Toma ${item.numero}/${item.total}</span></div>`
         : '';
       const tablaAcc = item.esRecurrente ? 'vitamina_rec_log' : 'vitaminas_tipos_log';
       const idAcc = item.esRecurrente ? `${item.vitId}::${item.recId}` : item.id;
-      return `<tr><td><strong>${escapeHtml(nombre)}</strong>${recTag}</td><td>${escapeHtml(dosisTxt)} ✅${escapeHtml(horaTxt)}</td>${accionesTd(tablaAcc, idAcc)}</tr>`;
+      return `<tr><td><strong class="vit-item-nombre">${escapeHtml(nombre)}</strong>${recTag}</td><td><div>${escapeHtml(dosisTxt)} ✅</div>${horaSolo ? `<div class="vit-hist-hora">${escapeHtml(horaSolo)}</div>` : ''}</td>${accionesTd(tablaAcc, idAcc)}</tr>`;
     },
     (rows) => `${rows.length} ${rows.length === 1 ? 'dosis registrada' : 'dosis registradas'}`,
     (rows) => `${rows.length} ${rows.length === 1 ? 'dosis registrada' : 'dosis registradas'}`

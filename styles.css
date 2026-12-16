@@ -571,7 +571,11 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
   transition: all 0.2s ease;
 }
 .past-btn.tomada {
@@ -604,7 +608,13 @@ input:focus, select:focus, textarea:focus {
   gap: 10px;
   margin-bottom: 6px;
 }
-.bit-head strong { font-size: 1rem; color: var(--text); }
+.bit-head strong {
+  font-size: 0.98rem;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 .bit-head span { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 .bit-item p { font-size: 0.92rem; color: var(--text-2); margin-bottom: 6px; line-height: 1.45; }
 .bit-acciones { text-align: right; margin-top: 6px; }
@@ -863,34 +873,123 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 /* ---------- 8. Tablas & Agrupación Semanal/Mensual ---------- */
 .table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: hidden;
 }
 
-table {
+.table-wrap table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
-  table-layout: auto;
+  font-size: 0.88rem;
+  table-layout: fixed;
 }
 
 thead th {
   text-align: left;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--muted);
   font-weight: 700;
-  padding: 6px 8px;
+  padding: 6px 6px;
   border-bottom: 1px solid var(--grid);
+  overflow-wrap: break-word;
+}
+
+thead th.acciones-th {
+  width: 64px;
+  padding: 6px 2px;
 }
 
 tbody td {
-  padding: 8px 8px;
+  padding: 8px 6px;
   border-bottom: 1px solid var(--grid);
   color: var(--text);
   vertical-align: middle;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 tbody tr:last-child td { border-bottom: none; }
+
+/* Proporciones de columnas por módulo para garantizar que ✏️/🗑 siempre quepan en móvil */
+#tablaLeche th:first-child,
+#tablaLeche td:first-child { width: 68px; white-space: nowrap; }
+
+#tablaPanales th:first-child,
+#tablaPanales td:first-child { width: 58px; white-space: nowrap; vertical-align: top; }
+
+#tablaSueno th:nth-child(1),
+#tablaSueno td:nth-child(1) { width: 25%; }
+#tablaSueno th:nth-child(2),
+#tablaSueno td:nth-child(2) { width: 29%; }
+
+#tablaVitaminaTipos th:nth-child(1),
+#tablaVitaminaTipos td:nth-child(1) { width: 46%; vertical-align: top; }
+#tablaVitaminaTipos th:nth-child(2),
+#tablaVitaminaTipos td:nth-child(2) { width: auto; vertical-align: top; }
+
+/* Lista de vitaminas y medicamentos (siempre con botones ✏️/🗑 fijos a la derecha) */
+.vit-lista-rows {
+  display: flex;
+  flex-direction: column;
+}
+.vit-lista-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--grid);
+}
+.vit-lista-row:last-child { border-bottom: none; }
+.vit-lista-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vit-lista-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.vit-item-nombre {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.25;
+}
+.vit-item-dosis {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--brand-accent);
+  white-space: nowrap;
+}
+.vit-item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.vit-lista-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.vit-hist-hora {
+  font-size: 0.76rem;
+  color: var(--text-2);
+  margin-top: 2px;
+}
 
 .row-header-wrap {
   display: flex;
@@ -898,6 +997,11 @@ tbody tr:last-child td { border-bottom: none; }
   align-items: center;
   width: 100%;
   gap: 8px;
+  min-width: 0;
+}
+.row-header-wrap > span:first-child {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .subtotal-badge {
@@ -986,12 +1090,20 @@ tr.month-row td {
   border: none;
   cursor: pointer;
   font-size: 0.95rem;
-  opacity: 0.65;
-  padding: 2px 4px;
+  opacity: 0.85;
+  padding: 4px 4px;
+  line-height: 1;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .del-btn:hover, .edit-btn:hover { opacity: 1; transform: scale(1.15); }
-.acciones-cell { text-align: right; width: 52px; padding: 6px 2px; white-space: nowrap; }
+.acciones-cell {
+  text-align: right;
+  width: 64px;
+  padding: 6px 2px;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
 
 .empty-msg { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 18px 0; }
 
@@ -1624,16 +1736,19 @@ body.modal-open .tabbar {
 .bristol-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: 4px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.71rem;
   font-weight: 700;
-  margin-left: 4px;
+  margin: 2px 0 0 0;
   background: color-mix(in srgb, var(--bristol-color, #8b5a2b) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--bristol-color, #8b5a2b) 45%, transparent);
   color: var(--text);
   vertical-align: middle;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 .bristol-badge svg {
   width: 22px;
@@ -2377,13 +2492,15 @@ body.modal-open .tabbar {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   font-weight: 700;
   background: color-mix(in srgb, var(--brand-primary) 16%, transparent);
   color: var(--brand-accent);
-  margin-left: 4px;
+  margin-left: 0;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 /* ---------- 18. Subpestañas Stats (Curvas MINSAL), Controles Niño Sano y Alergias ---------- */
@@ -3335,16 +3452,18 @@ body.modal-open .tabbar {
 .vit-rec-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 3px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.69rem;
+  font-size: 0.66rem;
   font-weight: 700;
   background: rgba(139, 92, 246, 0.18);
   border: 1px solid rgba(167, 139, 250, 0.42);
   color: #c4b5fd;
-  margin-left: 5px;
-  white-space: nowrap;
+  margin-left: 0;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 :root[data-theme="light"] .vit-rec-badge {
