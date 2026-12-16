@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.8.0">
+  <link rel="stylesheet" href="styles.css?v=3.9.0">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -697,12 +697,13 @@
               <input type="text" id="vitTipoNombre" maxlength="60" placeholder="Nombre de la vitamina o medicamento" required>
             </label>
             <label>Cantidad por defecto
-              <input type="number" id="vitTipoGotas" step="any" inputmode="decimal" value="5">
+              <input type="text" id="vitTipoGotas" inputmode="decimal" value="5" placeholder="Ej: 2,5 o 5 (usa coma)">
             </label>
             <label>Unidad de medida
               <select id="vitTipoUnidad">
                 <option value="gotas">💧 Gotas</option>
                 <option value="ml">🧪 ml (mililitros)</option>
+                <option value="mg">⚖️ mg (miligramos)</option>
                 <option value="medida">🥄 Medida / Dosificador</option>
                 <option value="pastilla">💊 Pastilla / Comprimido</option>
                 <option value="capsula">💊 Cápsula</option>
@@ -1160,9 +1161,15 @@
 
             <div id="cfgWspScanInstructions">
               <p style="font-size:0.8rem; color:var(--text-2); margin-bottom:8px;">Abre WhatsApp en tu teléfono → <strong>Dispositivos vinculados</strong> → <strong>Vincular un dispositivo</strong> y escanea:</p>
-              <div id="cfgWspQrImgWrap" style="display:flex; justify-content:center; margin:8px 0;">
+              <div id="cfgWspQrImgWrap" style="display:flex; flex-direction:column; align-items:center; justify-content:center; margin:8px 0; gap:8px;">
                 <img id="cfgWspQrImg" alt="Código QR de WhatsApp" style="width:200px; height:200px; border-radius:12px; background:#fff; padding:6px; box-shadow:0 4px 16px rgba(0,0,0,0.3);" class="hidden">
-                <span id="cfgWspQrLoading" style="font-size:0.85rem; color:var(--muted); padding:40px 0;">Cargando código QR…</span>
+                <span id="cfgWspQrLoading" style="font-size:0.85rem; color:var(--muted); padding:24px 0;">Cargando código QR…</span>
+                <div id="cfgWspQrFallback" class="wsp-qr-fallback hidden">
+                  <p id="cfgWspQrFallbackMsg" style="font-size:0.78rem; color:var(--text-2); margin:0 0 8px; line-height:1.45;"></p>
+                  <a id="cfgWspQrManagerLink" href="https://rektressserver.tailda85b3.ts.net:8443/manager" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; font-size:0.8rem; padding:9px 14px; width:100%;">
+                    🌐 Abrir Panel QR Directo (Evolution Manager)
+                  </a>
+                </div>
               </div>
               <div id="cfgWspPairingWrap" class="hidden" style="margin-top:6px; font-size:0.82rem;">
                 Código de emparejamiento: <strong id="cfgWspPairingCode" style="letter-spacing:0.1em; color:var(--brand-accent); font-size:1.05rem;"></strong>
@@ -1406,6 +1413,7 @@
       <div style="display:flex; gap:8px;">
         <button type="button" id="controlRegistroCancelar" class="btn-secondary" style="flex:1;">Cancelar</button>
         <button type="button" id="controlRegistroGuardar" class="btn-primary" style="flex:1;">💾 Guardar control</button>
+        <button type="button" id="controlRegistroEliminar" class="btn-danger hidden" style="margin-top:0; flex:0 0 auto; padding:0 14px;" title="Eliminar / limpiar este control">🗑</button>
       </div>
     </div>
   </div>
@@ -1478,8 +1486,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.8.0"></script>
-  <script src="whatsapp.js?v=3.8.0"></script>
-  <script src="app.js?v=3.8.0"></script>
+  <script src="config.js?v=3.9.0"></script>
+  <script src="whatsapp.js?v=3.9.0"></script>
+  <script src="app.js?v=3.9.0"></script>
 </body>
 </html>

@@ -61,7 +61,7 @@ create table vitaminas (
   id bigint generated always as identity primary key,
   bebe_id uuid not null references bebes(id) on delete cascade,
   fecha_hora timestamptz not null,
-  gotas integer not null default 5,
+  gotas numeric not null default 5,
   created_at timestamptz default now()
 );
 
@@ -70,7 +70,7 @@ create table vitaminas_tipos (
   id bigint generated always as identity primary key,
   bebe_id uuid not null references bebes(id) on delete cascade,
   nombre text not null,
-  gotas_default integer,
+  gotas_default numeric,
   created_at timestamptz default now()
 );
 
@@ -80,7 +80,7 @@ create table vitaminas_tipos_log (
   vitamina_id bigint not null references vitaminas_tipos(id) on delete cascade,
   fecha date not null,
   hora time,
-  gotas integer,
+  gotas numeric,
   unique (vitamina_id, fecha)
 );
 

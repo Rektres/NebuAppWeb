@@ -539,6 +539,7 @@ const SYSTEM_VITAMINAS_META = '__vitaminas_meta__';
 const UNIDADES_VITAMINA = [
   { key: 'gotas', label: '💧 Gotas', sing: 'gota', plur: 'gotas' },
   { key: 'ml', label: '🧪 ml (mililitros)', sing: 'ml', plur: 'ml' },
+  { key: 'mg', label: '⚖️ mg (miligramos)', sing: 'mg', plur: 'mg' },
   { key: 'medida', label: '🥄 Medida / Dosificador', sing: 'medida', plur: 'medidas' },
   { key: 'pastilla', label: '💊 Pastilla / Comprimido', sing: 'pastilla', plur: 'pastillas' },
   { key: 'capsula', label: '💊 Cápsula', sing: 'cápsula', plur: 'cápsulas' },
@@ -548,6 +549,62 @@ const UNIDADES_VITAMINA = [
   { key: 'puff', label: '💨 Puff / Spray', sing: 'puff', plur: 'puffs' },
   { key: 'unidad', label: '🔢 Unidad', sing: 'unidad', plur: 'unidades' },
 ];
+
+function esErrorColumnaEntera(err) {
+  if (!err) return false;
+  return err.code === '22P02' || /invalid input syntax for type integer/i.test(String(err.message || ''));
+}
+
+function obtenerDosisVitaminaDefault(v, meta) {
+  const mVal = parseDecimalComa(meta?.dosis_default);
+  if (mVal) return mVal;
+  const vVal = parseDecimalComa(v?.gotas_default);
+  return vVal || 5;
+}
+
+function obtenerDosisVitaminaLog(row, v, meta) {
+  if (row?.fecha && meta?.log_dosis && meta.log_dosis[row.fecha] != null) {
+    const lVal = parseDecimalComa(meta.log_dosis[row.fecha]);
+    if (lVal) return lVal;
+  }
+  const rVal = parseDecimalComa(row?.gotas);
+  if (rVal) return rVal;
+  return obtenerDosisVitaminaDefault(v, meta);
+}
+
+async function insertarVitaminaTipoSeguro(nombre, dosisDecimal) {
+  const dosis = parseDecimalComa(dosisDecimal) || 5;
+  let res = await db.from('vitaminas_tipos').insert({ bebe_id: bebe.id, nombre, gotas_default: dosis });
+  if (esErrorColumnaEntera(res.error)) {
+    res = await db.from('vitaminas_tipos').insert({ bebe_id: bebe.id, nombre, gotas_default: Math.max(1, Math.round(dosis)) });
+  }
+  if (res.error) {
+    toast(`Error al guardar: ${res.error.message}`, true);
+    return false;
+  }
+  await loadData('vitaminas_tipos');
+  statsDirty = true;
+  toast('Registro guardado ✓');
+  if (typeof actualizarAlertasYBadge === 'function') {
+    await actualizarAlertasYBadge();
+  }
+  return true;
+}
+
+async function upsertVitaminaLogSeguro(vitId, fecha, horaFull, dosisDecimal) {
+  const dosis = parseDecimalComa(dosisDecimal) || 5;
+  let res = await db.from('vitaminas_tipos_log').upsert(
+    { bebe_id: bebe.id, vitamina_id: vitId, fecha, hora: horaFull, gotas: dosis },
+    { onConflict: 'vitamina_id,fecha' }
+  );
+  if (esErrorColumnaEntera(res.error)) {
+    res = await db.from('vitaminas_tipos_log').upsert(
+      { bebe_id: bebe.id, vitamina_id: vitId, fecha, hora: horaFull, gotas: Math.max(1, Math.round(dosis)) },
+      { onConflict: 'vitamina_id,fecha' }
+    );
+  }
+  return res;
+}
 
 function leerVitaminasMeta() {
   let lsMeta = {};
@@ -583,9 +640,18 @@ async function guardarVitaminaMetaItem(vitId, nombre, metaPatch) {
     ? metaPatch.tomas_rec
     : (Array.isArray(actual.tomas_rec) ? actual.tomas_rec : []);
 
+  const dosisDefault = metaPatch.dosis_default !== undefined
+    ? (parseDecimalComa(metaPatch.dosis_default) || null)
+    : (parseDecimalComa(actual.dosis_default) || null);
+  const logDosis = metaPatch.log_dosis !== undefined
+    ? (metaPatch.log_dosis && typeof metaPatch.log_dosis === 'object' ? { ...metaPatch.log_dosis } : {})
+    : (actual.log_dosis && typeof actual.log_dosis === 'object' ? { ...actual.log_dosis } : {});
+
   const nuevo = {
     unidad: metaPatch.unidad || actual.unidad || 'gotas',
     hora_sugerida: metaPatch.hora_sugerida !== undefined ? (metaPatch.hora_sugerida || '') : (actual.hora_sugerida || ''),
+    dosis_default: dosisDefault,
+    log_dosis: logDosis,
     recurrente,
     cada_horas: cadaHoras,
     dias,
@@ -633,6 +699,8 @@ function obtenerMetaVitamina(v) {
     hora_sugerida: v.hora_sugerida
       ? String(v.hora_sugerida).slice(0, 5)
       : (guardado.hora_sugerida !== undefined ? guardado.hora_sugerida : horaDefault),
+    dosis_default: parseDecimalComa(guardado.dosis_default) || null,
+    log_dosis: (guardado.log_dosis && typeof guardado.log_dosis === 'object') ? guardado.log_dosis : {},
     recurrente,
     cada_horas: cadaHoras,
     dias,
@@ -703,7 +771,7 @@ function actualizarResumenRecurrenteForm() {
   panel.classList.toggle('hidden', !activo);
   if (!activo || !res) return;
 
-  const cant = Number($('vitTipoGotas')?.value) || 1;
+  const cant = parseDecimalComa($('vitTipoGotas')?.value) || 1;
   const unidad = $('vitTipoUnidad')?.value || 'gotas';
   const cadaHoras = Math.max(1, Math.min(72, Math.round(Number($('vitTipoCadaHoras')?.value) || 8)));
   const dias = Math.max(1, Math.min(90, Math.round(Number($('vitTipoDias')?.value) || 5)));
@@ -746,9 +814,10 @@ $('vitRecChips')?.addEventListener('click', (e) => {
 });
 
 function formatearDosisVitamina(cantidad, unidadKey) {
-  const n = Number(cantidad) || 0;
+  const n = parseDecimalComa(cantidad) || 0;
   const uObj = UNIDADES_VITAMINA.find((u) => u.key === unidadKey) || UNIDADES_VITAMINA[0];
-  return `${n} ${n === 1 ? uObj.sing : uObj.plur}`;
+  const txtNum = n > 0 ? fmtDecimalComa(n) : '0';
+  return `${txtNum} ${n === 1 ? uObj.sing : uObj.plur}`;
 }
 
 function renderVitaminas() {
@@ -765,7 +834,7 @@ function renderVitaminaTipos() {
         const meta = obtenerMetaVitamina(v);
         if (meta.recurrente) {
           const est = calcularEstadoRecurrente(v, meta);
-          const dosisTxt = formatearDosisVitamina(v.gotas_default || 1, meta.unidad);
+          const dosisTxt = formatearDosisVitamina(obtenerDosisVitaminaDefault(v, meta), meta.unidad);
           if (est.completado) {
             return `
               <button type="button" class="past-btn vit-rec-card vit-rec-done" data-id="${v.id}" data-recurrente="1">
@@ -799,7 +868,7 @@ function renderVitaminaTipos() {
 
         const row = (cache.vitaminas_tipos_log || []).find((l) => l.fecha === fechaSel && String(l.vitamina_id) === String(v.id));
         const tomada = Boolean(row);
-        const cant = row ? (row.gotas ?? v.gotas_default ?? 5) : (v.gotas_default || 5);
+        const cant = row ? obtenerDosisVitaminaLog(row, v, meta) : obtenerDosisVitaminaDefault(v, meta);
         const dosisTxt = formatearDosisVitamina(cant, meta.unidad);
         const horaInfo = row?.hora
           ? ` · ${row.hora.slice(0, 5)}`
@@ -811,7 +880,7 @@ function renderVitaminaTipos() {
   $('vitTipoLista').innerHTML = lista.length
     ? `<table><tbody>${lista.map((v) => {
         const meta = obtenerMetaVitamina(v);
-        const dosisTxt = formatearDosisVitamina(v.gotas_default || 5, meta.unidad);
+        const dosisTxt = formatearDosisVitamina(obtenerDosisVitaminaDefault(v, meta), meta.unidad);
         const badgeHora = meta.hora_sugerida ? `<span class="vit-hora-badge" title="Hora sugerida">⏰ ${escapeHtml(meta.hora_sugerida)}</span>` : '';
         let badgeRec = '';
         if (meta.recurrente) {
@@ -839,7 +908,7 @@ function renderVitaminaTipos() {
           recId: t.id,
           fecha: t.fecha || (t.fecha_hora ? dayKey(new Date(t.fecha_hora)) : dayKey(new Date())),
           hora: t.hora || (t.fecha_hora ? fmtTime(new Date(t.fecha_hora)) : ''),
-          gotas: t.gotas ?? v.gotas_default ?? 1,
+          gotas: parseDecimalComa(t.gotas) || obtenerDosisVitaminaDefault(v, meta),
           numero: idx + 1,
           total: est.totalTomas,
           vit: v,
@@ -854,15 +923,16 @@ function renderVitaminaTipos() {
     if (!l.fecha) continue;
     if (idsRecurrentes.has(String(l.vitamina_id))) continue;
     const v = mapa.get(String(l.vitamina_id));
+    const metaLog = obtenerMetaVitamina(v);
     registrosCombinados.push({
       esRecurrente: false,
       id: l.id,
       vitId: l.vitamina_id,
       fecha: l.fecha,
       hora: l.hora ? l.hora.slice(0, 5) : '',
-      gotas: l.gotas ?? v?.gotas_default ?? 5,
+      gotas: obtenerDosisVitaminaLog(l, v, metaLog),
       vit: v,
-      meta: obtenerMetaVitamina(v),
+      meta: metaLog,
     });
   }
 
@@ -917,7 +987,8 @@ document.addEventListener('click', async (e) => {
     const meta = obtenerMetaVitamina(v);
     const { fecha, hora } = obtenerFechaYHoraRegistro('vitTipoFecha', 'vitTipoHora');
     const horaFull = `${hora}:00`;
-    const gotas = v?.gotas_default || 5;
+    const gotas = obtenerDosisVitaminaDefault(v, meta);
+    const dosisTextoWsp = formatearDosisVitamina(gotas, meta.unidad);
 
     // Caso 1: Vitamina / Medicamento Recurrente -> registra la toma actual y avanza automáticamente a la siguiente
     if (meta.recurrente) {
@@ -949,10 +1020,7 @@ document.addEventListener('click', async (e) => {
 
       // Espejar en vitaminas_tipos_log para compatibilidad con alertas
       try {
-        await db.from('vitaminas_tipos_log').upsert(
-          { bebe_id: bebe.id, vitamina_id: vitId, fecha, hora: horaFull, gotas },
-          { onConflict: 'vitamina_id,fecha' }
-        );
+        await upsertVitaminaLogSeguro(vitId, fecha, horaFull, gotas);
         await loadData('vitaminas_tipos_log');
       } catch {}
 
@@ -960,6 +1028,7 @@ document.addEventListener('click', async (e) => {
         window.enviarNotificacionWhatsApp('vitaminas_tipos', {
           nombre: `${v.nombre} (Toma ${est.proximaNum}/${est.totalTomas})`,
           gotas,
+          dosisTexto: dosisTextoWsp,
           hora: horaFull,
         }, { bebe, miRol });
       }
@@ -983,16 +1052,24 @@ document.addEventListener('click', async (e) => {
     // Caso 2: Vitamina diaria normal (toggle por día)
     const yaTomada = btn.classList.contains('tomada');
     if (!yaTomada) {
-      await db.from('vitaminas_tipos_log').upsert({ bebe_id: bebe.id, vitamina_id: vitId, fecha, hora: horaFull, gotas }, { onConflict: 'vitamina_id,fecha' });
+      await upsertVitaminaLogSeguro(vitId, fecha, horaFull, gotas);
+      const nextLogDosis = { ...(meta.log_dosis || {}), [fecha]: gotas };
+      await guardarVitaminaMetaItem(v.id, v.nombre, { ...meta, log_dosis: nextLogDosis });
       if (typeof window.enviarNotificacionWhatsApp === 'function' && tieneWspYAlertasDesbloqueado()) {
         window.enviarNotificacionWhatsApp('vitaminas_tipos', {
           nombre: v?.nombre || 'Vitamina',
           gotas,
+          dosisTexto: dosisTextoWsp,
           hora: horaFull,
         }, { bebe, miRol });
       }
     } else {
       await db.from('vitaminas_tipos_log').delete().eq('vitamina_id', vitId).eq('fecha', fecha);
+      if (meta.log_dosis && meta.log_dosis[fecha] != null) {
+        const nextLogDosis = { ...meta.log_dosis };
+        delete nextLogDosis[fecha];
+        await guardarVitaminaMetaItem(v.id, v.nombre, { ...meta, log_dosis: nextLogDosis });
+      }
     }
     await loadData('vitaminas_tipos_log');
     setNowDefaults(true);
@@ -4365,7 +4442,7 @@ $('formVitaminaTipo').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nombre = $('vitTipoNombre').value.trim();
   if (!nombre) return;
-  const gotas = Number($('vitTipoGotas').value) || 5;
+  const gotas = parseDecimalComa($('vitTipoGotas').value) || 5;
   const unidad = $('vitTipoUnidad')?.value || 'gotas';
   const horaSug = ($('vitTipoHoraSugerida')?.value || '').trim();
   const recurrente = Boolean($('vitTipoRecurrente')?.checked);
@@ -4375,13 +4452,14 @@ $('formVitaminaTipo').addEventListener('submit', async (e) => {
   const submitBtn = e.target.querySelector('button[type="submit"]') || e.submitter;
   if (submitBtn) submitBtn.disabled = true;
   try {
-    const ok = await insertar('vitaminas_tipos', { nombre, gotas_default: gotas });
+    const ok = await insertarVitaminaTipoSeguro(nombre, gotas);
     if (ok) {
       const recCreado = (cache.vitaminas_tipos || []).find(
         (v) => (v.nombre || '').trim().toLowerCase() === nombre.toLowerCase()
       );
       await guardarVitaminaMetaItem(recCreado?.id, nombre, {
         unidad,
+        dosis_default: gotas,
         hora_sugerida: horaSug,
         recurrente,
         cada_horas: cadaHoras,
@@ -4678,11 +4756,14 @@ function abrirEditModalSinMover() {
 
 function cerrarEditModalSinMover() {
   $('editModal').classList.add('hidden');
-  document.body.classList.remove('modal-open');
-  try {
-    window.scrollTo({ top: editModalScrollY, behavior: 'instant' });
-  } catch {
-    window.scrollTo(0, editModalScrollY);
+  if (!document.querySelector('.modal:not(.hidden)')) {
+    document.body.classList.remove('modal-open');
+    try {
+      window.scrollTo({ top: editModalScrollY, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, editModalScrollY);
+    }
+    programarReajusteTabbar();
   }
 }
 
@@ -4730,6 +4811,7 @@ function abrirEdicion(tabla, id) {
       <div class="fila-2"><label>Fecha<input type="date" id="edVitFecha" value="${dayKey(d)}"></label><label>Hora<input type="time" id="edVitHora" value="${fmtTime(d)}"></label></div>`;
   } else if (tabla === 'vitaminas_tipos') {
     const meta = obtenerMetaVitamina(reg);
+    const dosisDefVal = obtenerDosisVitaminaDefault(reg, meta);
     const optsUnidades = UNIDADES_VITAMINA.map(
       (u) => `<option value="${u.key}"${u.key === meta.unidad ? ' selected' : ''}>${u.label}</option>`
     ).join('');
@@ -4738,7 +4820,7 @@ function abrirEdicion(tabla, id) {
     c.innerHTML = `
       <label>Nombre<input type="text" id="edVitNombre" maxlength="60" value="${escapeHtml(reg.nombre)}" required></label>
       <div class="fila-2">
-        <label>Cantidad por defecto<input type="number" id="edVitGotasDef" step="any" inputmode="decimal" value="${reg.gotas_default || 5}"></label>
+        <label>Cantidad por defecto<input type="text" id="edVitGotasDef" inputmode="decimal" value="${fmtDecimalComa(dosisDefVal) || '5'}" placeholder="Ej: 2,5 o 5 (usa coma)"></label>
         <label>Unidad de medida<select id="edVitUnidad">${optsUnidades}</select></label>
       </div>
       <label>Hora sugerida (opcional)<input type="time" id="edVitHoraSug" value="${escapeHtml(meta.hora_sugerida || '')}"></label>
@@ -4756,22 +4838,27 @@ function abrirEdicion(tabla, id) {
           ${cantTomasAct > 0 ? `<label class="check-pill" style="padding:8px 12px; font-size:0.8rem;"><input type="checkbox" id="edVitResetCiclo"> 🔄 Reiniciar tomas registradas (${cantTomasAct} acumuladas)</label>` : ''}
         </div>
       </div>`;
+    vincularInputDecimalComa($('edVitGotasDef'));
     $('edVitRecurrente')?.addEventListener('change', () => {
       $('edVitRecPanel')?.classList.toggle('hidden', !$('edVitRecurrente').checked);
     });
   } else if (tabla === 'vitamina_rec_log') {
     const uObj = UNIDADES_VITAMINA.find((u) => u.key === reg.meta.unidad) || UNIDADES_VITAMINA[0];
+    const dosisRecVal = parseDecimalComa(reg.gotas) || obtenerDosisVitaminaDefault(reg.vit, reg.meta);
     c.innerHTML = `
       <p class="form-hint" style="margin:0;">Editando toma de <strong>${escapeHtml(reg.vit.nombre)}</strong></p>
       <div class="fila-2"><label>Fecha<input type="date" id="edVitRecLogFecha" value="${reg.fecha}" required></label><label>Hora<input type="time" id="edVitRecLogHora" value="${(reg.hora || '').slice(0, 5)}" required></label></div>
-      <label>Cantidad (${escapeHtml(uObj.plur)})<input type="number" id="edVitRecLogGotas" step="any" inputmode="decimal" value="${reg.gotas ?? reg.vit.gotas_default ?? 1}"></label>`;
+      <label>Cantidad (${escapeHtml(uObj.plur)})<input type="text" id="edVitRecLogGotas" inputmode="decimal" value="${fmtDecimalComa(dosisRecVal) || '1'}" placeholder="Ej: 2,5 (usa coma)"></label>`;
+    vincularInputDecimalComa($('edVitRecLogGotas'));
   } else if (tabla === 'vitaminas_tipos_log') {
     const vitPadre = (cache.vitaminas_tipos || []).find((v) => String(v.id) === String(reg.vitamina_id));
     const metaPadre = obtenerMetaVitamina(vitPadre);
     const uObj = UNIDADES_VITAMINA.find((u) => u.key === metaPadre.unidad) || UNIDADES_VITAMINA[0];
+    const dosisLogVal = obtenerDosisVitaminaLog(reg, vitPadre, metaPadre);
     c.innerHTML = `
       <div class="fila-2"><label>Fecha<input type="date" id="edVitLogFecha" value="${reg.fecha}" required></label><label>Hora<input type="time" id="edVitLogHora" value="${reg.hora ? reg.hora.slice(0, 5) : ''}"></label></div>
-      <label>Cantidad (${escapeHtml(uObj.plur)})<input type="number" id="edVitLogGotas" step="any" inputmode="decimal" value="${reg.gotas ?? vitPadre?.gotas_default ?? 5}"></label>`;
+      <label>Cantidad (${escapeHtml(uObj.plur)})<input type="text" id="edVitLogGotas" inputmode="decimal" value="${fmtDecimalComa(dosisLogVal) || '5'}" placeholder="Ej: 2,5 (usa coma)"></label>`;
+    vincularInputDecimalComa($('edVitLogGotas'));
   } else if (tabla === 'panales') {
     const d = new Date(reg.fecha_hora);
     const fechaStr = dayKey(d);
@@ -4818,7 +4905,7 @@ $('editGuardar').addEventListener('click', async () => {
       const meta = obtenerMetaVitamina(v);
       const fechaEd = $('edVitRecLogFecha')?.value || dayKey(new Date());
       const horaEd = $('edVitRecLogHora')?.value || fmtTime(new Date());
-      const gotasEd = Number($('edVitRecLogGotas')?.value) || v.gotas_default || 1;
+      const gotasEd = parseDecimalComa($('edVitRecLogGotas')?.value) || obtenerDosisVitaminaDefault(v, meta);
       const actualizadas = (meta.tomas_rec || []).map((t) =>
         String(t.id) === String(recId)
           ? { ...t, fecha: fechaEd, hora: horaEd, fecha_hora: toISO(fechaEd, horaEd), gotas: gotasEd }
@@ -4840,9 +4927,9 @@ $('editGuardar').addEventListener('click', async () => {
     } else if (editTabla === 'vitaminas_tipos') {
       const nomEd = ($('edVitNombre')?.value || '').trim();
       if (!nomEd) { toast('Ingresa el nombre de la vitamina o medicamento', true); return; }
-      patch = { nombre: nomEd, gotas_default: Number($('edVitGotasDef').value) || 5 };
+      patch = { nombre: nomEd, gotas_default: parseDecimalComa($('edVitGotasDef').value) || 5 };
     } else if (editTabla === 'vitaminas_tipos_log') {
-      patch = { fecha: $('edVitLogFecha').value, hora: $('edVitLogHora').value ? $('edVitLogHora').value + ':00' : null, gotas: Number($('edVitLogGotas').value) || null };
+      patch = { fecha: $('edVitLogFecha').value, hora: $('edVitLogHora').value ? $('edVitLogHora').value + ':00' : null, gotas: parseDecimalComa($('edVitLogGotas').value) || null };
     } else if (editTabla === 'panales') {
       const fPan = $('edPanFecha').value;
       const hPan = $('edPanHeces').checked;
@@ -4862,7 +4949,17 @@ $('editGuardar').addEventListener('click', async () => {
     }
     if (!patch) return;
 
-    const { error } = await db.from(editTabla).update(patch).eq('id', editId);
+    let { error } = await db.from(editTabla).update(patch).eq('id', editId);
+    if (esErrorColumnaEntera(error) && (editTabla === 'vitaminas_tipos' || editTabla === 'vitaminas_tipos_log')) {
+      const patchEntero = { ...patch };
+      if (editTabla === 'vitaminas_tipos' && patchEntero.gotas_default != null) {
+        patchEntero.gotas_default = Math.max(1, Math.round(patchEntero.gotas_default));
+      }
+      if (editTabla === 'vitaminas_tipos_log' && patchEntero.gotas != null) {
+        patchEntero.gotas = Math.max(1, Math.round(patchEntero.gotas));
+      }
+      ({ error } = await db.from(editTabla).update(patchEntero).eq('id', editId));
+    }
     if (error) { toast(`Error al actualizar: ${error.message}`, true); return; }
     if (editTabla === 'vitaminas_tipos') {
       const unidadEd = $('edVitUnidad')?.value || 'gotas';
@@ -4875,6 +4972,7 @@ $('editGuardar').addEventListener('click', async () => {
       const resetCiclo = Boolean($('edVitResetCiclo')?.checked);
       const metaPatch = {
         unidad: unidadEd,
+        dosis_default: patch.gotas_default,
         hora_sugerida: horaSugEd,
         recurrente: recEd,
         cada_horas: cadaHEd,
@@ -4883,6 +4981,18 @@ $('editGuardar').addEventListener('click', async () => {
       };
       if (resetCiclo) metaPatch.tomas_rec = [];
       await guardarVitaminaMetaItem(editId, patch.nombre, metaPatch);
+    }
+    if (editTabla === 'vitaminas_tipos_log') {
+      const regAnt = (cache.vitaminas_tipos_log || []).find((r) => String(r.id) === String(editId));
+      const vitPadre = (cache.vitaminas_tipos || []).find((v) => String(v.id) === String(regAnt?.vitamina_id));
+      if (vitPadre) {
+        const metaPadre = obtenerMetaVitamina(vitPadre);
+        const nextLogDosis = { ...(metaPadre.log_dosis || {}) };
+        if (regAnt?.fecha && regAnt.fecha !== patch.fecha) delete nextLogDosis[regAnt.fecha];
+        if (patch.gotas != null) nextLogDosis[patch.fecha] = patch.gotas;
+        else delete nextLogDosis[patch.fecha];
+        await guardarVitaminaMetaItem(vitPadre.id, vitPadre.nombre, { ...metaPadre, log_dosis: nextLogDosis });
+      }
     }
     if (editTabla === 'panales') {
       const fPan = $('edPanFecha').value;
@@ -5082,7 +5192,10 @@ function renderControlesNinoSanoInfo() {
 
     let badgeHtml = `<span class="ctrl-sano-badge pendiente">⏳ Pendiente${fEspStr ? ` · ${fEspStr}` : ''}</span>`;
     if (completado) {
-      badgeHtml = `<span class="ctrl-sano-badge completado">✅ Realizado${reg.fecha_realizada ? ` · ${reg.fecha_realizada}` : ''}</span>`;
+      const fechaHoraRealTxt = reg.fecha_realizada
+        ? `${reg.fecha_realizada}${reg.hora_realizada ? ` ${String(reg.hora_realizada).slice(0, 5)}` : ''}`
+        : '';
+      badgeHtml = `<span class="ctrl-sano-badge completado">✅ Realizado${fechaHoraRealTxt ? ` · ${escapeHtml(fechaHoraRealTxt)}` : ''}</span>`;
     } else if (programado) {
       const dCita = new Date(reg.fecha_programada);
       const txtCita = !isNaN(dCita.getTime()) ? `${dCita.toLocaleDateString('es', { day: '2-digit', month: 'short' })} ${fmtTime(dCita)}` : reg.fecha_programada;
@@ -5093,7 +5206,7 @@ function renderControlesNinoSanoInfo() {
     if (completado) {
       const diag = evaluarEstadoNutricionalMinsal(cat.meses, reg.peso_kg, reg.talla_cm, reg.perimetro_cefalico_cm, sexo);
       metricsHtml = `
-        <div class="ctrl-sano-metrics">
+        <div class="ctrl-sano-metrics" data-registrar-ctrl="${cat.key}" title="Toca para editar este control">
           <div class="ctrl-sano-metric"><span>Peso</span><strong>${reg.peso_kg ? `${fmtDecimalComa(reg.peso_kg)} kg` : '—'}</strong></div>
           <div class="ctrl-sano-metric"><span>Talla</span><strong>${reg.talla_cm ? `${fmtDecimalComa(reg.talla_cm)} cm` : '—'}</strong></div>
           <div class="ctrl-sano-metric"><span>P. Encefálico</span><strong>${reg.perimetro_cefalico_cm ? `${fmtDecimalComa(reg.perimetro_cefalico_cm)} cm` : '—'}</strong></div>
@@ -5162,8 +5275,9 @@ function cargarCamposModalRegistroControl(ctrlKey) {
   const reg = mapa[ctrlKey] || {};
   const cat = CATALOGO_CONTROLES_NINO_SANO.find((c) => c.key === ctrlKey);
   const fEsp = fechaEsperadaControl(bebe?.fecha_nacimiento, cat?.dias || 0) || new Date();
+  const yaRegistrado = Boolean(reg && (reg.completado || reg.peso_kg || reg.talla_cm || reg.perimetro_cefalico_cm));
   if ($('ctrlRegFecha')) $('ctrlRegFecha').value = reg.fecha_realizada || (reg.fecha_programada ? dayKey(new Date(reg.fecha_programada)) : dayKey(fEsp));
-  if ($('ctrlRegHora')) $('ctrlRegHora').value = reg.fecha_programada ? fmtTime(new Date(reg.fecha_programada)) : '10:00';
+  if ($('ctrlRegHora')) $('ctrlRegHora').value = reg.hora_realizada || (reg.fecha_programada ? fmtTime(new Date(reg.fecha_programada)) : '10:00');
   $('ctrlRegPeso').value = fmtDecimalComa(reg.peso_kg);
   $('ctrlRegTalla').value = fmtDecimalComa(reg.talla_cm);
   $('ctrlRegPerimetro').value = fmtDecimalComa(reg.perimetro_cefalico_cm);
@@ -5172,6 +5286,15 @@ function cargarCamposModalRegistroControl(ctrlKey) {
   vincularInputDecimalComa($('ctrlRegPerimetro'));
   $('ctrlRegObs').value = reg.observaciones || '';
   if ($('ctrlRegObsCount')) $('ctrlRegObsCount').textContent = `${($('ctrlRegObs').value || '').length} / 1000`;
+  if ($('controlRegistroTitulo')) {
+    $('controlRegistroTitulo').textContent = yaRegistrado
+      ? `✏️ Editar ${cat?.label || 'Control de Niño Sano'}`
+      : `🩺 ${cat?.label || 'Datos del Control de Niño Sano'}`;
+  }
+  if ($('controlRegistroGuardar')) {
+    $('controlRegistroGuardar').textContent = yaRegistrado ? '💾 Actualizar control' : '💾 Guardar control';
+  }
+  $('controlRegistroEliminar')?.classList.toggle('hidden', !yaRegistrado);
 }
 
 function abrirModalRegistroControl(ctrlKey, esAutomaticoPostCita = false) {
@@ -5180,9 +5303,14 @@ function abrirModalRegistroControl(ctrlKey, esAutomaticoPostCita = false) {
   poblarSelectControlesModal($('ctrlRegKey'), prox.key);
   cargarCamposModalRegistroControl(prox.key);
   if ($('controlRegistroDesc')) {
+    const mapa = leerControlesNinoSano();
+    const reg = mapa[prox.key];
+    const yaRegistrado = Boolean(reg && (reg.completado || reg.peso_kg || reg.talla_cm || reg.perimetro_cefalico_cm));
     $('controlRegistroDesc').textContent = esAutomaticoPostCita
       ? `¡Ya pasó más de 1 hora desde tu ${prox.label}! Ingresa el peso, talla, perímetro encefálico y observaciones que te entregaron en el control:`
-      : `Ingresa los datos antropométricos entregados en el ${prox.label} (peso, talla, perímetro encefálico y observaciones):`;
+      : (yaRegistrado
+        ? `Edita la fecha, hora, peso, talla, perímetro encefálico u observaciones del ${prox.label}. Los cambios actualizarán automáticamente la ficha y las curvas MINSAL:`
+        : `Ingresa los datos antropométricos entregados en el ${prox.label} (peso, talla, perímetro encefálico y observaciones):`);
   }
   $('controlRegistroModal')?.classList.remove('hidden');
 }
@@ -5196,6 +5324,9 @@ $('ctrlRegObs')?.addEventListener('input', (e) => {
 });
 
 $('controlAgendarClose')?.addEventListener('click', () => $('controlAgendarModal')?.classList.add('hidden'));
+$('controlAgendarModal')?.addEventListener('click', (e) => {
+  if (e.target === $('controlAgendarModal')) $('controlAgendarModal')?.classList.add('hidden');
+});
 $('controlAgendarPosponer')?.addEventListener('click', () => {
   const k = $('controlAgendarKey')?.value || 'prox';
   localStorage.setItem(`popup_agendar_pospuesto_${bebe?.id || ''}_${k}`, dayKey(new Date()));
@@ -5239,6 +5370,38 @@ const cerrarModalRegistroControl = () => {
 };
 $('controlRegistroClose')?.addEventListener('click', cerrarModalRegistroControl);
 $('controlRegistroCancelar')?.addEventListener('click', cerrarModalRegistroControl);
+$('controlRegistroModal')?.addEventListener('click', (e) => {
+  if (e.target === $('controlRegistroModal')) cerrarModalRegistroControl();
+});
+
+$('controlRegistroEliminar')?.addEventListener('click', async () => {
+  const k = $('ctrlRegKey')?.value;
+  if (!k) return;
+  const cat = CATALOGO_CONTROLES_NINO_SANO.find((c) => c.key === k);
+  if (!confirm(`¿Eliminar los datos registrados de "${cat?.label || 'este control'}"?`)) return;
+  const btn = $('controlRegistroEliminar');
+  if (btn) btn.disabled = true;
+  try {
+    const mapa = leerControlesNinoSano();
+    delete mapa[k];
+    await guardarControlesNinoSano(mapa);
+    const ultimo = obtenerUltimoControlConDatos();
+    await actualizarBebe({
+      peso_kg: ultimo ? (ultimo.peso_kg || null) : null,
+      talla_cm: ultimo ? (ultimo.talla_cm || null) : null,
+    });
+    statsDirty = true;
+    $('controlRegistroModal')?.classList.add('hidden');
+    aplicarBebe();
+    renderInfoBebe();
+    if (currentTab === 'stats' && statsSubTab === 'crecimiento') {
+      renderChartsCrecimiento();
+    }
+    toast(`🗑 Datos de ${cat?.label || 'Control'} eliminados ✓`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
 
 $('controlRegistroGuardar')?.addEventListener('click', async () => {
   const k = $('ctrlRegKey')?.value;
@@ -5248,6 +5411,7 @@ $('controlRegistroGuardar')?.addEventListener('click', async () => {
   const pce = parseDecimalComa($('ctrlRegPerimetro')?.value);
   const obs = ($('ctrlRegObs')?.value || '').trim().slice(0, 1000);
   const fechaReal = $('ctrlRegFecha')?.value || dayKey(new Date());
+  const horaReal = $('ctrlRegHora')?.value || '10:00';
 
   if (!peso || !talla) {
     toast('Ingresa un peso y talla válidos (ej: 7,3 y 65,1)', true);
@@ -5271,6 +5435,7 @@ $('controlRegistroGuardar')?.addEventListener('click', async () => {
       observaciones: obs || null,
       completado: true,
       fecha_realizada: fechaReal,
+      hora_realizada: horaReal,
       actualizado_en: new Date().toISOString(),
     };
     await guardarControlesNinoSano(mapa);
@@ -5283,7 +5448,9 @@ $('controlRegistroGuardar')?.addEventListener('click', async () => {
         talla_cm: ultimo.talla_cm || bebe.talla_cm,
       });
     }
+    statsDirty = true;
     $('controlRegistroModal')?.classList.add('hidden');
+    aplicarBebe();
     renderInfoBebe();
     if (currentTab === 'stats' && statsSubTab === 'crecimiento') {
       renderChartsCrecimiento();
@@ -6025,7 +6192,12 @@ async function cargarCodigoQRWhatsApp() {
   const loading = $('cfgWspQrLoading');
   const pairingWrap = $('cfgWspPairingWrap');
   const pairingCode = $('cfgWspPairingCode');
+  const fallbackWrap = $('cfgWspQrFallback');
+  const fallbackMsg = $('cfgWspQrFallbackMsg');
+  const managerLink = $('cfgWspQrManagerLink');
   if (!img || !loading) return;
+
+  if (fallbackWrap) fallbackWrap.classList.add('hidden');
 
   // Si ya está conectado, no pide nuevo QR
   const estado = await actualizarBadgeEstadoWhatsApp();
@@ -6037,6 +6209,7 @@ async function cargarCodigoQRWhatsApp() {
   if (res.ok && res.base64) {
     img.src = res.base64;
     img.classList.remove('hidden');
+    if (fallbackWrap) fallbackWrap.classList.add('hidden');
     if (res.pairingCode && pairingWrap && pairingCode) {
       pairingCode.textContent = res.pairingCode;
       pairingWrap.classList.remove('hidden');
@@ -6044,8 +6217,19 @@ async function cargarCodigoQRWhatsApp() {
       pairingWrap.classList.add('hidden');
     }
   } else {
-    loading.textContent = res.error ? `Error: ${res.error}` : 'Renovando código QR…';
+    img.classList.add('hidden');
+    loading.textContent = res.error ? `No se pudo cargar el QR embebido (${res.error})` : 'Renovando código QR…';
     loading.classList.remove('hidden');
+    if (fallbackWrap && fallbackMsg) {
+      const urlMgr = res.managerUrl || 'https://rektressserver.tailda85b3.ts.net:8443/manager';
+      if (managerLink) managerLink.href = urlMgr;
+      if (res.isNetworkOrPnaError) {
+        fallbackMsg.innerHTML = '🔒 Tu navegador bloqueó la conexión directa al gateway desde esta página (política de red privada de Chromium/Brave con <strong>Tailscale</strong> activo en este equipo).<br>👉 Abre el <strong>Panel QR Directo</strong> abajo para escanear el QR sin bloqueos, o abre NebuApp desde tu teléfono con datos móviles (sin Tailscale).';
+      } else {
+        fallbackMsg.innerHTML = '⚠️ No fue posible obtener el código QR dentro de la app. Puedes escanearlo directamente desde el panel de Evolution API:';
+      }
+      fallbackWrap.classList.remove('hidden');
+    }
   }
 }
 
@@ -7543,11 +7727,90 @@ $('formSolicitudAcceso')?.addEventListener('submit', async (e) => {
   toast('📩 Solicitud de acceso enviada al administrador ✓');
 });
 
+// ---------- Gestor unificado de modales y fijación estable de la barra inferior (.tabbar) ----------
+let modalScrollGuardadoY = 0;
+let modalesAbiertosCount = 0;
+let tabbarReajusteTimer = null;
+
+function reajustarTabbarFija() {
+  const bar = document.querySelector('.tabbar');
+  if (!bar) return;
+  if (document.querySelector('.modal:not(.hidden)')) return;
+  bar.style.bottom = '0px';
+  bar.style.left = '0px';
+  bar.style.right = '0px';
+  bar.style.transform = 'translate3d(0, 0.5px, 0)';
+  void bar.offsetHeight;
+  bar.style.transform = 'translate3d(0, 0, 0)';
+}
+
+function programarReajusteTabbar() {
+  clearTimeout(tabbarReajusteTimer);
+  requestAnimationFrame(() => reajustarTabbarFija());
+  tabbarReajusteTimer = setTimeout(() => {
+    reajustarTabbarFija();
+    setTimeout(reajustarTabbarFija, 240);
+  }, 140);
+}
+
+function sincronizarEstadoModalesYTabbar() {
+  const abiertos = document.querySelectorAll('.modal:not(.hidden)').length;
+  if (abiertos > 0 && modalesAbiertosCount === 0) {
+    modalScrollGuardadoY = window.scrollY || window.pageYOffset || 0;
+    document.body.classList.add('modal-open');
+  } else if (abiertos === 0 && modalesAbiertosCount > 0) {
+    const activo = document.activeElement;
+    if (activo && typeof activo.blur === 'function' && /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName)) {
+      activo.blur();
+    }
+    document.body.classList.remove('modal-open');
+    try {
+      window.scrollTo({ top: modalScrollGuardadoY, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, modalScrollGuardadoY);
+    }
+    programarReajusteTabbar();
+  }
+  modalesAbiertosCount = abiertos;
+}
+
+function iniciarGestorModalesYTabbar() {
+  const observer = new MutationObserver(() => {
+    sincronizarEstadoModalesYTabbar();
+  });
+  document.querySelectorAll('.modal').forEach((m) => {
+    observer.observe(m, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  if (window.visualViewport) {
+    const onViewportChange = () => {
+      if (document.querySelector('.modal:not(.hidden)')) return;
+      const activo = document.activeElement;
+      const editando = activo && /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName);
+      if (!editando) {
+        programarReajusteTabbar();
+      }
+    };
+    window.visualViewport.addEventListener('resize', onViewportChange);
+    window.visualViewport.addEventListener('scroll', onViewportChange);
+  }
+
+  document.addEventListener('focusout', (e) => {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+      if (!document.querySelector('.modal:not(.hidden)')) {
+        programarReajusteTabbar();
+      }
+    }
+  });
+}
+
 // ---------- Inicialización ----------
 applyTheme(localStorage.getItem('tema') || 'dark');
 bgResize();
 aplicarFondo();
 renderTabbar();
+vincularInputDecimalComa($('vitTipoGotas'));
+iniciarGestorModalesYTabbar();
 restaurarCrono();
 precargarCredenciales();
 

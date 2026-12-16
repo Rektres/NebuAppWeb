@@ -69,6 +69,14 @@ function getWhatsAppConfig(bebe = null) {
     ? { ...DEFAULT_WSP_CONFIG, ...localCfg, ...bebeCfg }
     : { ...DEFAULT_WSP_CONFIG, ...localCfg };
 
+  // Garantizar URL HTTPS válida del gateway (evita URLs antiguas http:// o IPs privadas cacheadas en localStorage)
+  const rawApiUrl = String(merged.apiUrl || '').trim();
+  const esUrlValidaHttps = /^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/.*)?$/i.test(rawApiUrl)
+    && !/^https:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?/i.test(rawApiUrl);
+  if (!esUrlValidaHttps) {
+    merged.apiUrl = DEFAULT_WSP_CONFIG.apiUrl;
+  }
+
   // Asegurar que siempre sea única y exclusivamente el grupo de WhatsApp
   const parsed = typeof normalizarDestinatarios === 'function' ? normalizarDestinatarios(merged.target) : [NEBU_GROUP_JID];
   const onlyGroups = parsed.filter((t) => t.endsWith('@g.us'));
@@ -224,7 +232,6 @@ async function getWhatsAppGroups(config = null) {
       method: 'GET',
       headers: {
         'apikey': cfg.apiKey,
-        'Content-Type': 'application/json',
       },
       signal: controller.signal,
     });
@@ -262,7 +269,6 @@ async function getWhatsAppConnectionState(config = null) {
       method: 'GET',
       headers: {
         'apikey': cfg.apiKey,
-        'Content-Type': 'application/json',
       },
       signal: controller.signal,
     });
@@ -296,7 +302,6 @@ async function getWhatsAppQR(config = null) {
       method: 'GET',
       headers: {
         'apikey': cfg.apiKey,
-        'Content-Type': 'application/json',
       },
       signal: controller.signal,
     });
@@ -312,10 +317,18 @@ async function getWhatsAppQR(config = null) {
       pairingCode: data?.pairingCode || null,
       code: data?.code || null,
       count: data?.count || 0,
+      managerUrl: `${cfg.apiUrl.replace(/\/+$/, '')}/manager`,
     };
   } catch (err) {
     clearTimeout(tId);
-    return { ok: false, error: err.message };
+    const msg = String(err?.message || 'Error de conexión');
+    const isNetworkOrPnaError = /failed to fetch|networkerror|load failed|cors|aborted/i.test(msg) || err?.name === 'TypeError';
+    return {
+      ok: false,
+      error: msg,
+      isNetworkOrPnaError,
+      managerUrl: `${cfg.apiUrl.replace(/\/+$/, '')}/manager`,
+    };
   }
 }
 
@@ -591,10 +604,12 @@ function construirMensajeWhatsApp(tipo, datos, contexto = {}) {
 
     case 'vitaminas_tipos': {
       const hora = datos.hora || fmtFechaHora(new Date().toISOString()).hora;
+      const dosisFmt = datos.dosisTexto
+        || `${String(datos.gotas ?? 5).replace('.', ',')} gotas`;
       return `💊 *Vitamina Suministrada*\n` +
              `👶 *Bebé:* ${bebeNombre}\n` +
              `🧪 *Nombre:* ${datos.nombre || 'Vitamina'}\n` +
-             `💧 *Dosis:* ${datos.gotas || 5} gotas\n` +
+             `💧 *Dosis:* ${dosisFmt}\n` +
              `⏰ *Hora:* ${hora}\n` +
              `👤 *Registrado por:* ${rol}`;
     }
