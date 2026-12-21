@@ -3262,7 +3262,7 @@ function renderAlinosSelector(ctx) {
     return `
       <button type="button" class="alino-chip${activo ? ' selected' : ''}" data-alino-id="${al.id}" title="Aliño opcional: toca para agregar o quitar del plato">
         <img class="alimento-thumb-sm" src="${alimentoSvgDataUri(al)}" alt="${escapeHtml(al.nombre)}">
-        <span>${escapeHtml(al.nombre)}${esAlergia ? ' 🚨' : ''}</span>
+        <span>${activo ? '✓ ' : ''}${escapeHtml(al.nombre)}${esAlergia ? ' 🚨' : ''}</span>
       </button>
     `;
   }).join('');
@@ -3282,6 +3282,7 @@ function abrirSelectorGrupoModal(grupoKey) {
   const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
   renderPlatoVisualSlots(ctx);
   renderSelectorGrupoComida(ctx);
+  if ($('platoSelectorOpciones')) $('platoSelectorOpciones').scrollTop = 0;
 }
 
 function cerrarSelectorGrupoModal() {
@@ -3325,6 +3326,9 @@ function renderSelectorGrupoComida(ctx) {
   const search = rawSearch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if ($('platoSelectorSearchClear')) {
     $('platoSelectorSearchClear').classList.toggle('hidden', !rawSearch);
+  }
+  if ($('platoSelectorFooter')) {
+    $('platoSelectorFooter').classList.toggle('hidden', selSet.size === 0);
   }
   if ($('platoSelectorLimpiar')) {
     $('platoSelectorLimpiar').classList.toggle('hidden', selSet.size === 0);
@@ -3378,6 +3382,7 @@ function renderSelectorGrupoComida(ctx) {
 
     return `
       <div class="alimento-item${seleccionado ? ' selected' : ''}${esAlergia ? ' alergia' : ''}" data-pick-alimento="${a.id}">
+        ${seleccionado ? '<span class="multi-sel-badge" aria-hidden="true">✓</span>' : ''}
         <img class="alimento-thumb" src="${alimentoSvgDataUri(a)}" alt="${escapeHtml(a.nombre)}">
         <div class="alimento-info">
           <strong>${escapeHtml(a.nombre)}</strong>
@@ -3426,6 +3431,7 @@ function renderCatalogoComidas(ctx) {
     else if (probado) estado = a.grupo === 'alino' ? '✓ Aliño usado' : '✓ Probado / Integrado';
     return `
       <button type="button" class="alimento-item${probado ? ' selected' : ''}${alergia ? ' alergia' : ''}" data-toggle-cat="${a.id}" title="Toca para marcar/desmarcar como ya probado antes de usar la app">
+        ${probado ? '<span class="multi-sel-badge" aria-hidden="true">✓</span>' : ''}
         <img class="alimento-thumb" src="${alimentoSvgDataUri(a)}" alt="${escapeHtml(a.nombre)}">
         <div class="alimento-info">
           <strong>${escapeHtml(a.nombre)}</strong>
@@ -3685,12 +3691,15 @@ function abrirComidaModal(id) {
       `);
 
       checkRows.push(`
-        <label class="alergia-check-item">
+        <label class="alergia-check-item${marcadoAlergia ? ' selected' : ''}">
           <span style="display:flex; align-items:center; gap:8px;">
             <img class="alimento-thumb-sm" src="${alimentoSvgDataUri(item)}" alt="">
             <span><strong>${escapeHtml(item.nombre)}</strong> <small style="color:var(--muted);">(${g.nombre})</small></span>
           </span>
-          <input type="checkbox" class="alergia-food-chk" value="${escapeHtml(foodId)}" ${marcadoAlergia ? 'checked' : ''}>
+          <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span class="alergia-check-badge">✓ Alergia</span>
+            <input type="checkbox" class="alergia-food-chk" value="${escapeHtml(foodId)}" ${marcadoAlergia ? 'checked' : ''}>
+          </span>
         </label>
       `);
     }
@@ -3716,12 +3725,15 @@ function abrirComidaModal(id) {
     `);
 
     checkRows.push(`
-      <label class="alergia-check-item">
+      <label class="alergia-check-item${marcadoAlergia ? ' selected' : ''}">
         <span style="display:flex; align-items:center; gap:8px;">
           <img class="alimento-thumb-sm" src="${alimentoSvgDataUri(item)}" alt="">
           <span><strong>${escapeHtml(item.nombre)}</strong> <small style="color:var(--muted);">(Aliño)</small></span>
         </span>
-        <input type="checkbox" class="alergia-food-chk" value="${escapeHtml(alinoId)}" ${marcadoAlergia ? 'checked' : ''}>
+        <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+          <span class="alergia-check-badge">✓ Alergia</span>
+          <input type="checkbox" class="alergia-food-chk" value="${escapeHtml(alinoId)}" ${marcadoAlergia ? 'checked' : ''}>
+        </span>
       </label>
     `);
   }
@@ -3865,16 +3877,23 @@ $('platoVisualSlots')?.addEventListener('click', (e) => {
 });
 
 $('platoSelectorOpciones')?.addEventListener('click', (e) => {
+  const grid = $('platoSelectorOpciones');
+  const prevScrollTop = grid ? grid.scrollTop : 0;
   const nuevoBtn = e.target.closest('[data-toggle-nuevo-food]');
   if (nuevoBtn) {
     e.stopPropagation();
     toggleNuevoEnDraft(nuevoBtn.dataset.toggleNuevoFood);
     renderComidas();
+    if (grid) grid.scrollTop = prevScrollTop;
     return;
   }
   const btn = e.target.closest('.alimento-item');
   if (!btn || btn.disabled || !comidaGrupoActivo) return;
   const alId = btn.dataset.pickAlimento;
+  const arrAntes = Array.isArray(comidaDraftPlato[comidaGrupoActivo]) ? comidaDraftPlato[comidaGrupoActivo] : [];
+  const prevCount = arrAntes.length;
+  const yaEstaba = prevCount > 0 && arrAntes.includes(alId);
+
   if (alId === '__clear__') {
     const actuales = comidaDraftPlato[comidaGrupoActivo] || [];
     comidaDraftNuevos = comidaDraftNuevos.filter((x) => !actuales.includes(x));
@@ -3883,6 +3902,29 @@ $('platoSelectorOpciones')?.addEventListener('click', (e) => {
     toggleIngredienteEnDraft(alId, comidaGrupoActivo);
   }
   renderComidas();
+
+  const arrDespues = Array.isArray(comidaDraftPlato[comidaGrupoActivo]) ? comidaDraftPlato[comidaGrupoActivo] : [];
+  const esPrimerIngrediente = !yaEstaba && prevCount === 0 && arrDespues.length > 0;
+  if (grid) {
+    if (esPrimerIngrediente) {
+      requestAnimationFrame(() => {
+        try {
+          grid.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          grid.scrollTop = 0;
+        }
+        const card = $('platoSelectorModalCard');
+        if (card && card.scrollTop > 0) {
+          try { card.scrollTo({ top: 0, behavior: 'smooth' }); } catch { card.scrollTop = 0; }
+        }
+      });
+    } else {
+      grid.scrollTop = prevScrollTop;
+    }
+  }
+  if (document.activeElement && document.activeElement.closest?.('#platoSelectorOpciones')) {
+    document.activeElement.blur?.();
+  }
 });
 
 $('platoAlinosGrid')?.addEventListener('click', (e) => {
@@ -3890,6 +3932,7 @@ $('platoAlinosGrid')?.addEventListener('click', (e) => {
   if (!chip) return;
   const id = chip.dataset.alinoId;
   toggleIngredienteEnDraft(id, 'alino');
+  chip.blur?.();
   const ctx = calcularContextoComidas($('comidaFecha')?.value || dayKey(new Date()));
   renderPlatoVisualSlots(ctx);
   renderAlinosSelector(ctx);
@@ -4104,9 +4147,19 @@ $('comidaModalEditar')?.addEventListener('click', () => {
 $('comidaModalClose')?.addEventListener('click', () => $('comidaModal').classList.add('hidden'));
 $('comidaModal')?.addEventListener('click', (e) => { if (e.target === $('comidaModal')) $('comidaModal').classList.add('hidden'); });
 
+$('comidaModalAlergiaChecks')?.addEventListener('change', (e) => {
+  const chk = e.target.closest('.alergia-food-chk');
+  if (!chk) return;
+  chk.closest('.alergia-check-item')?.classList.toggle('selected', chk.checked);
+  chk.blur?.();
+});
+
 $('comidaModalSintomas')?.addEventListener('click', (e) => {
   const chip = e.target.closest('.sintoma-chip');
-  if (chip) chip.classList.toggle('active');
+  if (chip) {
+    chip.classList.toggle('active');
+    chip.blur?.();
+  }
 });
 
 $('comidaModalGuardar')?.addEventListener('click', async () => {
@@ -5606,6 +5659,7 @@ function renderModalSelectorAlergiasCategorias() {
             const isSel = alergiasDraftSet.has(a.id);
             return `
               <button type="button" class="alergia-food-btn${isSel ? ' selected' : ''}" data-alergia-id="${a.id}">
+                ${isSel ? '<span class="multi-sel-badge danger" aria-hidden="true">✓</span>' : ''}
                 <img src="${alimentoSvgDataUri(a)}" alt="${escapeHtml(a.nombre)}">
                 <span>${escapeHtml(a.nombre)}</span>
               </button>
@@ -5637,10 +5691,14 @@ $('alergiasModalSearch')?.addEventListener('input', renderModalSelectorAlergiasC
 $('alergiasModalCategorias')?.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-alergia-id]');
   if (!btn) return;
+  const cont = $('alergiasModalCategorias');
+  const prevScrollTop = cont ? cont.scrollTop : 0;
   const id = btn.dataset.alergiaId;
   if (alergiasDraftSet.has(id)) alergiasDraftSet.delete(id);
   else alergiasDraftSet.add(id);
+  btn.blur?.();
   renderModalSelectorAlergiasCategorias();
+  if (cont) cont.scrollTop = prevScrollTop;
 });
 
 $('alergiasModalGuardar')?.addEventListener('click', async () => {

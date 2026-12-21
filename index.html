@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.9.2">
+  <link rel="stylesheet" href="styles.css?v=3.9.3">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -1299,9 +1299,12 @@
         <button type="button" id="platoSelectorSearchClear" class="search-clear-btn hidden" title="Limpiar búsqueda">✕</button>
       </div>
       <div id="platoSelectorOpciones" class="alimentos-grid plato-selector-modal-grid"></div>
-      <div class="plato-selector-modal-footer">
-        <button type="button" id="platoSelectorLimpiar" class="btn-secondary hidden">🧹 Vaciar categoría</button>
-        <button type="button" id="platoSelectorClose" class="btn-primary">✓ Listo</button>
+      <div id="platoSelectorFooter" class="plato-selector-modal-footer hidden">
+        <div id="platoSelectorFooterHint" class="plato-selector-footer-hint">Puedes seguir tocando ingredientes para añadir más, o presionar <strong>Listo</strong>.</div>
+        <div class="modal-actions">
+          <button type="button" id="platoSelectorLimpiar" class="btn-secondary hidden">🧹 Vaciar</button>
+          <button type="button" id="platoSelectorClose" class="btn-primary">✓ Listo</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1486,8 +1489,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.9.2"></script>
-  <script src="whatsapp.js?v=3.9.2"></script>
-  <script src="app.js?v=3.9.2"></script>
+  <script src="config.js?v=3.9.3"></script>
+  <script src="whatsapp.js?v=3.9.3"></script>
+  <script src="app.js?v=3.9.3"></script>
 </body>
 </html>

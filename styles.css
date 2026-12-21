@@ -1991,6 +1991,7 @@ body.modal-open .tabbar {
   padding-right: 2px;
 }
 .alimento-item {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2005,17 +2006,39 @@ body.modal-open .tabbar {
   color: var(--text);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   font-size: 0.78rem;
   min-width: 0;
   max-width: 100%;
-}
-.alimento-item:hover:not(:disabled) {
-  border-color: var(--brand-accent);
+  -webkit-tap-highlight-color: transparent;
 }
 .alimento-item.selected {
   border-color: #199e70;
-  background: rgba(25, 158, 112, 0.15);
+  background: rgba(25, 158, 112, 0.16);
+  padding-right: 28px;
+}
+
+/* Badge fijo únicamente sobre opciones seleccionadas en modales multiselección */
+.multi-sel-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #199e70;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.multi-sel-badge.danger {
+  background: var(--danger);
 }
 .alimento-item.bloqueado {
   opacity: 0.45;
@@ -2146,14 +2169,35 @@ body.modal-open .tabbar {
   padding: 7px 10px;
   border-radius: 10px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   cursor: pointer;
   font-size: 0.84rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.alergia-check-item.selected {
+  border-color: #e5484d;
+  background: rgba(229, 72, 77, 0.14);
+}
+.alergia-check-badge {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.alergia-check-item.selected .alergia-check-badge {
+  display: inline-flex;
 }
 .alergia-check-item input {
   width: 18px;
   height: 18px;
   accent-color: #e5484d;
+  flex-shrink: 0;
 }
 .sintoma-chips {
   display: flex;
@@ -2164,16 +2208,23 @@ body.modal-open .tabbar {
   padding: 5px 10px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   color: var(--text-2);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .sintoma-chip.active {
-  background: rgba(229, 72, 77, 0.2);
+  background: rgba(229, 72, 77, 0.22);
   border-color: #e5484d;
   color: var(--text);
+  font-weight: 700;
+}
+.sintoma-chip.active::before {
+  content: '✓ ';
+  font-weight: 800;
+  color: #ff7b7b;
 }
 .prohibidos-grid {
   display: grid;
@@ -2294,10 +2345,8 @@ body.modal-open .tabbar {
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
-}
-.alino-chip:hover {
-  border-color: var(--brand-accent);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .alino-chip.selected {
   border-color: #199e70;
@@ -2552,12 +2601,9 @@ body.modal-open .tabbar {
   background: var(--surface-2);
   color: var(--text-2);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   white-space: nowrap;
-}
-.plato-item-nuevo-btn:hover {
-  border-color: #199e70;
-  color: #199e70;
+  -webkit-tap-highlight-color: transparent;
 }
 .plato-item-nuevo-btn.active {
   background: rgba(25, 158, 112, 0.22);
@@ -2723,6 +2769,7 @@ body.modal-open .tabbar {
   gap: 8px;
 }
 .alergia-food-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -2739,16 +2786,14 @@ body.modal-open .tabbar {
   text-align: left;
   line-height: 1.2;
   cursor: pointer;
-  transition: all 0.16s ease;
-}
-.alergia-food-btn:hover {
-  border-color: var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-2));
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .alergia-food-btn.selected {
   border-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 18%, var(--surface-2));
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 28%, transparent);
+  padding-right: 28px;
 }
 .alergia-food-btn img {
   width: 34px;
@@ -3640,25 +3685,26 @@ body.modal-open .tabbar {
 
 .plato-selector-modal-footer {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
-  flex-wrap: wrap;
-  padding-top: 4px;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
 }
 
-.plato-selector-modal-footer .btn-primary {
-  flex: 1 1 140px;
-  width: auto;
-  min-width: 0;
+.plato-selector-footer-hint {
+  font-size: 0.75rem;
+  color: var(--text-2);
+  text-align: center;
+  line-height: 1.3;
 }
 
-.plato-selector-modal-footer .btn-secondary {
-  flex: 0 1 auto;
-  width: auto;
-  min-width: 0;
-  padding: 12px 14px;
-  font-size: 0.86rem;
+.plato-selector-modal-footer .modal-actions .btn-primary {
+  flex: 1.35 1 0;
+}
+
+.plato-selector-modal-footer .modal-actions .btn-secondary {
+  flex: 0.85 1 0;
+  font-size: 0.84rem;
 }
 
 
