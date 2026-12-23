@@ -5080,20 +5080,60 @@ $('editGuardar').addEventListener('click', async () => {
 const SYSTEM_CONTROLES_SANO = '__controles_nino_sano__';
 
 const CATALOGO_CONTROLES_NINO_SANO = [
-  { key: 'rn', label: 'Recién Nacido (Alta)', dias: 0, meses: 0 },
-  { key: '10d', label: 'Control 10 días (Diada)', dias: 10, meses: 0.33 },
-  { key: '15d', label: 'Control 15 días', dias: 15, meses: 0.5 },
-  { key: '1m', label: 'Control 1 mes', dias: 30, meses: 1 },
-  { key: '2m', label: 'Control 2 meses', dias: 60, meses: 2 },
-  { key: '3m', label: 'Control 3 meses', dias: 90, meses: 3 },
-  { key: '4m', label: 'Control 4 meses', dias: 120, meses: 4 },
-  { key: '5m', label: 'Control 5 meses', dias: 150, meses: 5 },
-  { key: '6m', label: 'Control 6 meses', dias: 180, meses: 6 },
-  { key: '8m', label: 'Control 8 meses', dias: 240, meses: 8 },
-  { key: '12m', label: 'Control 12 meses (1 año)', dias: 365, meses: 12 },
-  { key: '18m', label: 'Control 18 meses (1a 6m)', dias: 547, meses: 18 },
-  { key: '24m', label: 'Control 24 meses (2 años)', dias: 730, meses: 24 },
+  { key: 'rn', label: 'Recién Nacido (Alta)', corto: 'RN', dias: 0, meses: 0 },
+  { key: '10d', label: 'Control 10 días (Diada)', corto: '10 días', dias: 10, meses: 0.33 },
+  { key: '15d', label: 'Control 15 días', corto: '15 días', dias: 15, meses: 0.5 },
+  { key: '1m', label: 'Control 1 mes', corto: '1 mes', dias: 30, meses: 1 },
+  { key: '2m', label: 'Control 2 meses', corto: '2 meses', dias: 60, meses: 2 },
+  { key: '3m', label: 'Control 3 meses', corto: '3 meses', dias: 90, meses: 3 },
+  { key: '4m', label: 'Control 4 meses', corto: '4 meses', dias: 120, meses: 4 },
+  { key: '5m', label: 'Control 5 meses', corto: '5 meses', dias: 150, meses: 5 },
+  { key: '6m', label: 'Control 6 meses', corto: '6 meses', dias: 180, meses: 6 },
+  { key: '8m', label: 'Control 8 meses', corto: '8 meses', dias: 240, meses: 8 },
+  { key: '10m', label: 'Control 10 meses', corto: '10 meses', dias: 300, meses: 10 },
+  { key: '12m', label: 'Control 12 meses (1 año)', corto: '12 meses (1 año)', dias: 365, meses: 12 },
+  { key: '18m', label: 'Control 18 meses (1a 6m)', corto: '18 meses', dias: 547, meses: 18 },
+  { key: '24m', label: 'Control 24 meses (2 años)', corto: '24 meses', dias: 730, meses: 24 },
 ];
+
+function esControlExtraKey(key) {
+  return String(key || '').startsWith('extra_');
+}
+
+function calcularDiasYMesesControlExtra(fechaReal, afterKey) {
+  const idx = CATALOGO_CONTROLES_NINO_SANO.findIndex((c) => c.key === afterKey);
+  const catA = idx >= 0 ? CATALOGO_CONTROLES_NINO_SANO[idx] : CATALOGO_CONTROLES_NINO_SANO[0];
+  const catB = idx >= 0 && idx + 1 < CATALOGO_CONTROLES_NINO_SANO.length ? CATALOGO_CONTROLES_NINO_SANO[idx + 1] : null;
+  let dias = catB ? Math.round((catA.dias + catB.dias) / 2) : (catA.dias + 30);
+  let meses = catB ? Math.round(((catA.meses + catB.meses) / 2) * 100) / 100 : Math.min(24, catA.meses + 1);
+
+  if (bebe?.fecha_nacimiento && fechaReal) {
+    const nac = new Date(bebe.fecha_nacimiento + 'T12:00');
+    const fCtrl = new Date(fechaReal + 'T12:00');
+    if (!isNaN(nac.getTime()) && !isNaN(fCtrl.getTime()) && fCtrl >= nac) {
+      const diffDias = Math.max(0, Math.round((fCtrl - nac) / 86400000));
+      dias = diffDias;
+      meses = Math.min(24, Math.round((diffDias / 30.4375) * 100) / 100);
+    }
+  }
+  return { dias, meses };
+}
+
+function obtenerControlesExtraDeMapa(mapa) {
+  const res = [];
+  for (const [k, reg] of Object.entries(mapa || {})) {
+    if (!reg || typeof reg !== 'object') continue;
+    if (reg.es_extra || esControlExtraKey(k)) {
+      res.push({ ...reg, key: reg.key || k, es_extra: true });
+    }
+  }
+  return res.sort((a, b) => {
+    const fA = `${a.fecha_realizada || ''} ${a.hora_realizada || ''}`;
+    const fB = `${b.fecha_realizada || ''} ${b.hora_realizada || ''}`;
+    if (fA.trim() && fB.trim() && fA !== fB) return fA.localeCompare(fB);
+    return (Number(a.dias) || 0) - (Number(b.dias) || 0);
+  });
+}
 
 function calcularEdad(fNac) {
   if (!fNac) return '';
@@ -5189,7 +5229,22 @@ function obtenerControlesConMediciones() {
       });
     }
   }
-  return lista.sort((a, b) => a.dias - b.dias);
+  for (const ext of obtenerControlesExtraDeMapa(mapa)) {
+    if (ext.peso_kg > 0 || ext.talla_cm > 0 || ext.perimetro_cefalico_cm > 0) {
+      const calc = calcularDiasYMesesControlExtra(ext.fecha_realizada, ext.despues_de);
+      lista.push({
+        ...ext,
+        dias: ext.dias ?? calc.dias,
+        meses: ext.meses ?? calc.meses,
+        label: ext.label || 'Control médico adicional',
+      });
+    }
+  }
+  return lista.sort((a, b) => {
+    const diffD = (Number(a.dias) || 0) - (Number(b.dias) || 0);
+    if (diffD !== 0) return diffD;
+    return String(a.fecha_realizada || '').localeCompare(String(b.fecha_realizada || ''));
+  });
 }
 
 function obtenerUltimoControlConDatos() {
@@ -5247,7 +5302,53 @@ function renderControlesNinoSanoInfo() {
     `;
   }
 
-  listaEl.innerHTML = CATALOGO_CONTROLES_NINO_SANO.map((cat) => {
+  const extrasTodos = obtenerControlesExtraDeMapa(mapa);
+  const clavesCatalogo = new Set(CATALOGO_CONTROLES_NINO_SANO.map((c) => c.key));
+
+  const renderTarjetaExtra = (ext, catAfter, catBefore) => {
+    const tieneMedidas = Boolean(ext.peso_kg > 0 || ext.talla_cm > 0 || ext.perimetro_cefalico_cm > 0);
+    const fechaHoraRealTxt = ext.fecha_realizada
+      ? `${ext.fecha_realizada}${ext.hora_realizada ? ` ${String(ext.hora_realizada).slice(0, 5)}` : ''}`
+      : '';
+    const calc = calcularDiasYMesesControlExtra(ext.fecha_realizada, ext.despues_de);
+    const mesesEval = ext.meses ?? calc.meses;
+    const diag = tieneMedidas
+      ? evaluarEstadoNutricionalMinsal(mesesEval, ext.peso_kg, ext.talla_cm, ext.perimetro_cefalico_cm, sexo)
+      : null;
+    const ubicacionTxt = catBefore
+      ? `Entre ${catAfter.corto || catAfter.label} y ${catBefore.corto || catBefore.label}`
+      : `Después de ${catAfter.corto || catAfter.label}`;
+
+    return `
+      <div class="ctrl-sano-card completado extra">
+        <div class="ctrl-sano-head">
+          <div>
+            <div class="ctrl-sano-title">🏥 ${escapeHtml(ext.label || 'Control médico adicional')}</div>
+            <small style="color:var(--muted); font-size:0.72rem;">Consulta adicional · ${escapeHtml(ubicacionTxt)}</small>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="ctrl-sano-badge extra">🏥 Extra${fechaHoraRealTxt ? ` · ${escapeHtml(fechaHoraRealTxt)}` : ''}</span>
+            <button type="button" class="btn-secondary" data-edit-extra-ctrl="${escapeHtml(ext.key)}" style="padding:4px 9px; font-size:0.72rem;">✏️ Editar</button>
+          </div>
+        </div>
+        ${tieneMedidas ? `
+          <div class="ctrl-sano-metrics" data-edit-extra-ctrl="${escapeHtml(ext.key)}" title="Toca para editar este control adicional">
+            <div class="ctrl-sano-metric"><span>Peso</span><strong>${ext.peso_kg ? `${fmtDecimalComa(ext.peso_kg)} kg` : '—'}</strong></div>
+            <div class="ctrl-sano-metric"><span>Talla</span><strong>${ext.talla_cm ? `${fmtDecimalComa(ext.talla_cm)} cm` : '—'}</strong></div>
+            <div class="ctrl-sano-metric"><span>P. Encefálico</span><strong>${ext.perimetro_cefalico_cm ? `${fmtDecimalComa(ext.perimetro_cefalico_cm)} cm` : '—'}</strong></div>
+          </div>
+          ${diag ? `<div style="display:flex; flex-wrap:wrap; gap:6px; font-size:0.73rem;">
+            ${ext.peso_kg ? `<span style="padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:${diag.nutricional.color}; font-weight:700;">Nutricional: ${escapeHtml(diag.nutricional.texto)}</span>` : ''}
+            ${ext.talla_cm ? `<span style="padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:${diag.estatural.color}; font-weight:700;">Talla: ${escapeHtml(diag.estatural.texto)}</span>` : ''}
+            ${ext.perimetro_cefalico_cm ? `<span style="padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.06); color:${diag.cefalico.color}; font-weight:700;">PCe: ${escapeHtml(diag.cefalico.texto)}</span>` : ''}
+          </div>` : ''}
+        ` : ''}
+        ${ext.observaciones ? `<div class="ctrl-sano-obs" data-edit-extra-ctrl="${escapeHtml(ext.key)}" style="cursor:pointer;"><strong>Observaciones:</strong> ${escapeHtml(ext.observaciones)}</div>` : ''}
+      </div>
+    `;
+  };
+
+  listaEl.innerHTML = CATALOGO_CONTROLES_NINO_SANO.map((cat, idx) => {
     const reg = mapa[cat.key];
     const completado = Boolean(reg && (reg.completado || reg.peso_kg || reg.talla_cm || reg.perimetro_cefalico_cm));
     const programado = Boolean(!completado && reg?.fecha_programada);
@@ -5284,6 +5385,28 @@ function renderControlesNinoSanoInfo() {
       `;
     }
 
+    const nextCat = idx + 1 < CATALOGO_CONTROLES_NINO_SANO.length ? CATALOGO_CONTROLES_NINO_SANO[idx + 1] : null;
+    const extrasAqui = extrasTodos.filter((ex) => {
+      const slot = clavesCatalogo.has(ex.despues_de) ? ex.despues_de : CATALOGO_CONTROLES_NINO_SANO[0].key;
+      return slot === cat.key;
+    });
+    const extrasHtml = extrasAqui.map((ex) => renderTarjetaExtra(ex, cat, nextCat)).join('');
+    const dividerHtml = nextCat
+      ? `
+        <div class="ctrl-extra-divider">
+          <button type="button" class="ctrl-extra-add-btn" data-add-extra-after="${cat.key}" title="Agregar visita o control médico adicional entre ${escapeHtml(cat.label)} y ${escapeHtml(nextCat.label)}">
+            <span class="ctrl-extra-plus">＋</span>
+            <span>Control adicional (${escapeHtml(cat.corto)} – ${escapeHtml(nextCat.corto)})</span>
+          </button>
+        </div>`
+      : `
+        <div class="ctrl-extra-divider">
+          <button type="button" class="ctrl-extra-add-btn" data-add-extra-after="${cat.key}" title="Agregar visita o control médico adicional posterior a ${escapeHtml(cat.label)}">
+            <span class="ctrl-extra-plus">＋</span>
+            <span>Control adicional (posterior a ${escapeHtml(cat.corto)})</span>
+          </button>
+        </div>`;
+
     return `
       <div class="ctrl-sano-card${completado ? ' completado' : (programado ? ' programado' : '')}">
         <div class="ctrl-sano-head">
@@ -5299,8 +5422,65 @@ function renderControlesNinoSanoInfo() {
         </div>
         ${metricsHtml}
       </div>
+      ${extrasHtml}
+      ${dividerHtml}
     `;
   }).join('');
+}
+
+let ctrlRegModoExtra = false;
+let ctrlRegExtraEditKey = null;
+
+function poblarSelectSlotsExtra(selectEl, selectedAfterKey) {
+  if (!selectEl) return;
+  selectEl.innerHTML = CATALOGO_CONTROLES_NINO_SANO.map((c, idx) => {
+    const next = idx + 1 < CATALOGO_CONTROLES_NINO_SANO.length ? CATALOGO_CONTROLES_NINO_SANO[idx + 1] : null;
+    const texto = next
+      ? `Entre ${c.corto || c.label} y ${next.corto || next.label}`
+      : `Después de ${c.corto || c.label}`;
+    return `<option value="${c.key}"${c.key === selectedAfterKey ? ' selected' : ''}>${escapeHtml(texto)}</option>`;
+  }).join('');
+}
+
+function abrirModalControlExtra({ afterKey = 'rn', editKey = null } = {}) {
+  ctrlRegModoExtra = true;
+  ctrlRegExtraEditKey = editKey || null;
+  const mapa = leerControlesNinoSano();
+  const reg = editKey ? (mapa[editKey] || {}) : {};
+  const slotKey = reg.despues_de || afterKey || CATALOGO_CONTROLES_NINO_SANO[0].key;
+  const esEdicion = Boolean(editKey && mapa[editKey]);
+
+  $('ctrlRegMinisterialWrap')?.classList.add('hidden');
+  $('ctrlRegExtraWrap')?.classList.remove('hidden');
+  poblarSelectSlotsExtra($('ctrlRegExtraSlot'), slotKey);
+
+  if ($('ctrlRegExtraTitulo')) $('ctrlRegExtraTitulo').value = reg.label || '';
+  if ($('ctrlRegFecha')) $('ctrlRegFecha').value = reg.fecha_realizada || dayKey(new Date());
+  if ($('ctrlRegHora')) $('ctrlRegHora').value = reg.hora_realizada || fmtTime(new Date());
+  $('ctrlRegPeso').value = fmtDecimalComa(reg.peso_kg);
+  $('ctrlRegTalla').value = fmtDecimalComa(reg.talla_cm);
+  $('ctrlRegPerimetro').value = fmtDecimalComa(reg.perimetro_cefalico_cm);
+  vincularInputDecimalComa($('ctrlRegPeso'));
+  vincularInputDecimalComa($('ctrlRegTalla'));
+  vincularInputDecimalComa($('ctrlRegPerimetro'));
+  $('ctrlRegObs').value = reg.observaciones || '';
+  if ($('ctrlRegObsCount')) $('ctrlRegObsCount').textContent = `${($('ctrlRegObs').value || '').length} / 1000`;
+
+  if ($('controlRegistroTitulo')) {
+    $('controlRegistroTitulo').textContent = esEdicion
+      ? '✏️ Editar Control Médico Adicional'
+      : '🏥 Nuevo Control Médico Adicional';
+  }
+  if ($('controlRegistroDesc')) {
+    $('controlRegistroDesc').textContent = esEdicion
+      ? 'Actualiza la información de esta visita médica adicional. Si ingresas peso, talla o perímetro cefálico, también se reflejarán en las curvas MINSAL:'
+      : 'Registra cualquier ida al médico o control adicional entre controles ministeriales con los mismos campos clínicos (peso, talla, perímetro encefálico y observaciones):';
+  }
+  if ($('controlRegistroGuardar')) {
+    $('controlRegistroGuardar').textContent = esEdicion ? '💾 Actualizar control' : '💾 Guardar control';
+  }
+  $('controlRegistroEliminar')?.classList.toggle('hidden', !esEdicion);
+  $('controlRegistroModal')?.classList.remove('hidden');
 }
 
 function poblarSelectControlesModal(selectEl, selectedKey) {
@@ -5362,6 +5542,10 @@ function cargarCamposModalRegistroControl(ctrlKey) {
 }
 
 function abrirModalRegistroControl(ctrlKey, esAutomaticoPostCita = false) {
+  ctrlRegModoExtra = false;
+  ctrlRegExtraEditKey = null;
+  $('ctrlRegMinisterialWrap')?.classList.remove('hidden');
+  $('ctrlRegExtraWrap')?.classList.add('hidden');
   const prox = CATALOGO_CONTROLES_NINO_SANO.find((c) => c.key === ctrlKey) || obtenerProximoControlPendiente();
   if (!prox) return;
   poblarSelectControlesModal($('ctrlRegKey'), prox.key);
@@ -5428,8 +5612,12 @@ $('controlAgendarGuardar')?.addEventListener('click', async () => {
 });
 
 const cerrarModalRegistroControl = () => {
-  const k = $('ctrlRegKey')?.value || 'prox';
-  sessionStorage.setItem(`popup_reg_visto_${bebe?.id || ''}_${k}`, '1');
+  if (!ctrlRegModoExtra) {
+    const k = $('ctrlRegKey')?.value || 'prox';
+    sessionStorage.setItem(`popup_reg_visto_${bebe?.id || ''}_${k}`, '1');
+  }
+  ctrlRegModoExtra = false;
+  ctrlRegExtraEditKey = null;
   $('controlRegistroModal')?.classList.add('hidden');
 };
 $('controlRegistroClose')?.addEventListener('click', cerrarModalRegistroControl);
@@ -5439,9 +5627,10 @@ $('controlRegistroModal')?.addEventListener('click', (e) => {
 });
 
 $('controlRegistroEliminar')?.addEventListener('click', async () => {
-  const k = $('ctrlRegKey')?.value;
+  const mapaActual = leerControlesNinoSano();
+  const k = ctrlRegModoExtra ? ctrlRegExtraEditKey : $('ctrlRegKey')?.value;
   if (!k) return;
-  const cat = CATALOGO_CONTROLES_NINO_SANO.find((c) => c.key === k);
+  const cat = ctrlRegModoExtra ? mapaActual[k] : CATALOGO_CONTROLES_NINO_SANO.find((c) => c.key === k);
   if (!confirm(`¿Eliminar los datos registrados de "${cat?.label || 'este control'}"?`)) return;
   const btn = $('controlRegistroEliminar');
   if (btn) btn.disabled = true;
@@ -5455,6 +5644,8 @@ $('controlRegistroEliminar')?.addEventListener('click', async () => {
       talla_cm: ultimo ? (ultimo.talla_cm || null) : null,
     });
     statsDirty = true;
+    ctrlRegModoExtra = false;
+    ctrlRegExtraEditKey = null;
     $('controlRegistroModal')?.classList.add('hidden');
     aplicarBebe();
     renderInfoBebe();
@@ -5468,8 +5659,6 @@ $('controlRegistroEliminar')?.addEventListener('click', async () => {
 });
 
 $('controlRegistroGuardar')?.addEventListener('click', async () => {
-  const k = $('ctrlRegKey')?.value;
-  if (!k) return;
   const peso = parseDecimalComa($('ctrlRegPeso')?.value);
   const talla = parseDecimalComa($('ctrlRegTalla')?.value);
   const pce = parseDecimalComa($('ctrlRegPerimetro')?.value);
@@ -5477,6 +5666,63 @@ $('controlRegistroGuardar')?.addEventListener('click', async () => {
   const fechaReal = $('ctrlRegFecha')?.value || dayKey(new Date());
   const horaReal = $('ctrlRegHora')?.value || '10:00';
 
+  if (ctrlRegModoExtra) {
+    if (!peso && !talla && !pce && !obs) {
+      toast('Ingresa al menos peso, talla, perímetro encefálico u observaciones del control adicional', true);
+      return;
+    }
+    const afterKey = $('ctrlRegExtraSlot')?.value || CATALOGO_CONTROLES_NINO_SANO[0].key;
+    const tituloExtra = ($('ctrlRegExtraTitulo')?.value || '').trim() || 'Control médico adicional';
+    const extraKey = ctrlRegExtraEditKey || `extra_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const calc = calcularDiasYMesesControlExtra(fechaReal, afterKey);
+    const btn = $('controlRegistroGuardar');
+    if (btn) btn.disabled = true;
+    try {
+      const mapa = leerControlesNinoSano();
+      const prev = mapa[extraKey] || {};
+      mapa[extraKey] = {
+        ...prev,
+        key: extraKey,
+        es_extra: true,
+        despues_de: afterKey,
+        label: tituloExtra,
+        dias: calc.dias,
+        meses: calc.meses,
+        peso_kg: peso > 0 ? peso : null,
+        talla_cm: talla > 0 ? talla : null,
+        perimetro_cefalico_cm: pce > 0 ? pce : null,
+        observaciones: obs || null,
+        completado: true,
+        fecha_realizada: fechaReal,
+        hora_realizada: horaReal,
+        actualizado_en: new Date().toISOString(),
+      };
+      await guardarControlesNinoSano(mapa);
+      const ultimo = obtenerUltimoControlConDatos();
+      if (ultimo) {
+        await actualizarBebe({
+          peso_kg: ultimo.peso_kg || bebe.peso_kg,
+          talla_cm: ultimo.talla_cm || bebe.talla_cm,
+        });
+      }
+      statsDirty = true;
+      ctrlRegModoExtra = false;
+      ctrlRegExtraEditKey = null;
+      $('controlRegistroModal')?.classList.add('hidden');
+      aplicarBebe();
+      renderInfoBebe();
+      if (currentTab === 'stats' && statsSubTab === 'crecimiento') {
+        renderChartsCrecimiento();
+      }
+      toast(`🏥 ${tituloExtra} guardado ✓`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
+  const k = $('ctrlRegKey')?.value;
+  if (!k) return;
   if (!peso || !talla) {
     toast('Ingresa un peso y talla válidos (ej: 7,3 y 65,1)', true);
     return;
@@ -5531,6 +5777,16 @@ $('btnAbrirRegistroControlManual')?.addEventListener('click', () => {
 });
 
 document.addEventListener('click', (e) => {
+  const btnAddExtra = e.target.closest('[data-add-extra-after]');
+  if (btnAddExtra) {
+    abrirModalControlExtra({ afterKey: btnAddExtra.dataset.addExtraAfter });
+    return;
+  }
+  const btnEditExtra = e.target.closest('[data-edit-extra-ctrl]');
+  if (btnEditExtra) {
+    abrirModalControlExtra({ editKey: btnEditExtra.dataset.editExtraCtrl });
+    return;
+  }
   const btnAg = e.target.closest('[data-agendar-ctrl]');
   if (btnAg) {
     abrirModalAgendarControl(btnAg.dataset.agendarCtrl);

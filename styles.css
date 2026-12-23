@@ -2847,6 +2847,76 @@ body.modal-open .tabbar {
 .ctrl-sano-card.programado {
   border-left-color: var(--brand-primary);
 }
+.ctrl-sano-card.extra {
+  border-left-color: #38bdf8;
+  border-style: dashed;
+  border-left-style: solid;
+  background: color-mix(in srgb, #38bdf8 7%, var(--surface-2));
+  margin-left: 10px;
+}
+.ctrl-sano-card.extra .ctrl-sano-metrics[data-edit-extra-ctrl] {
+  cursor: pointer;
+  border-radius: 10px;
+}
+.ctrl-sano-badge.extra {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+:root[data-theme="light"] .ctrl-sano-badge.extra {
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.12);
+}
+
+/* Separador con símbolo + entre controles ministeriales */
+.ctrl-extra-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px 0;
+}
+.ctrl-extra-divider::before,
+.ctrl-extra-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 90%, transparent);
+}
+.ctrl-extra-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--brand-accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.ctrl-extra-add-btn:active {
+  transform: scale(0.97);
+}
+.ctrl-extra-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  color: var(--brand-accent);
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
 .ctrl-sano-head,
 .control-sano-head {
   display: flex;

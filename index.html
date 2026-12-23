@@ -74,7 +74,7 @@
   </script>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/css/shepherd.css">
-  <link rel="stylesheet" href="styles.css?v=3.9.3">
+  <link rel="stylesheet" href="styles.css?v=3.10.0">
   <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="apple-touch-icon.png">
@@ -1383,9 +1383,19 @@
       <p id="controlRegistroDesc" style="font-size:0.83rem; color:var(--text-2); margin:0; line-height:1.45;">
         Ingresa las mediciones entregadas en el Control de Niño Sano para actualizar la ficha clínica y las curvas de crecimiento MINSAL:
       </p>
-      <label class="field-label">Control de Niño Sano
-        <select id="ctrlRegKey"></select>
-      </label>
+      <div id="ctrlRegMinisterialWrap">
+        <label class="field-label">Control de Niño Sano
+          <select id="ctrlRegKey"></select>
+        </label>
+      </div>
+      <div id="ctrlRegExtraWrap" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <label class="field-label">🏥 Motivo / Nombre del control médico adicional
+          <input type="text" id="ctrlRegExtraTitulo" maxlength="80" placeholder="Ej: Pediatra particular, Urgencia, Control peso…">
+        </label>
+        <label class="field-label">📍 Ubicación entre controles ministeriales
+          <select id="ctrlRegExtraSlot"></select>
+        </label>
+      </div>
       <div class="fila-2">
         <label class="field-label">Fecha del control
           <input type="date" id="ctrlRegFecha" required>
@@ -1489,8 +1499,8 @@
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js"></script>
-  <script src="config.js?v=3.9.3"></script>
-  <script src="whatsapp.js?v=3.9.3"></script>
-  <script src="app.js?v=3.9.3"></script>
+  <script src="config.js?v=3.10.0"></script>
+  <script src="whatsapp.js?v=3.10.0"></script>
+  <script src="app.js?v=3.10.0"></script>
 </body>
 </html>
