@@ -6929,7 +6929,7 @@ $('authForm').addEventListener('submit', async (e) => {
       if (errWl) throw errWl;
       if (!autorizado) throw new Error('Este correo no está autorizado para registrarse.');
       const redirectBase = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:')
-        ? 'https://rektres.github.io/NebuAppWeb/'
+        ? 'https://rektres.github.io/NebuApp-Privado/'
         : `${window.location.origin}${window.location.pathname}`;
       const { data, error } = await db.auth.signUp({
         email,

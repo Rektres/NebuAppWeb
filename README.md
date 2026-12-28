@@ -1,14 +1,15 @@
 # NebuAppWeb — Rutinas del Bebé 🍼
 
-[![Despliegue GitHub Pages](https://github.com/Rektres/NebuAppWeb/actions/workflows/deploy.yml/badge.svg)](https://github.com/Rektres/NebuAppWeb/actions/workflows/deploy.yml)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-v3.10.0-7c3aed)
+[![Despliegue GitHub Pages](https://github.com/Rektres/NebuApp-Privado/actions/workflows/deploy.yml/badge.svg)](https://github.com/Rektres/NebuApp-Privado/actions/workflows/deploy.yml)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-v3.10.1-7c3aed)
 ![Stack](https://img.shields.io/badge/stack-HTML5%20%7C%20CSS3%20%7C%20Vanilla%20JS-0ea5e9)
 ![Backend](https://img.shields.io/badge/backend-Supabase%20%2B%20Evolution%20API-10b981)
 
 **Aplicación web móvil progresiva (PWA)** en español chileno (`CLT`) para que dos padres (**madre y padre**) registren, coordinen y monitoreen en tiempo real las rutinas diarias, alimentación complementaria, crecimiento MINSAL/OMS y controles médicos de su bebé.
 
 Arquitectura **zero-build** (HTML + CSS + Vanilla JS puro, sin frameworks ni bundlers), lista para servirse estáticamente en **GitHub Pages**:
-🌐 **Producción:** [https://rektres.github.io/NebuAppWeb/](https://rektres.github.io/NebuAppWeb/)
+🌐 **Producción:** [https://rektres.github.io/NebuApp-Privado/](https://rektres.github.io/NebuApp-Privado/)
+🔒 **Repositorio de desarrollo (privado, rama `main`):** [Rektres/NebuApp-Privado](https://github.com/Rektres/NebuApp-Privado) · 🌐 **Vitrina pública (rama `Master`):** [Rektres/NebuAppWeb](https://github.com/Rektres/NebuAppWeb)
 
 ---
 
@@ -90,7 +91,7 @@ Arquitectura **zero-build** (HTML + CSS + Vanilla JS puro, sin frameworks ni bun
    - [`actualizacion-14.sql`](actualizacion-14.sql): campos de Controles de Niño Sano (`bebes.sexo`, `modulos_desbloqueados`, `modulos_visibles`, `wsp_desbloqueado`, `es_admin`).
    - [`actualizacion-15.sql`](actualizacion-15.sql): tabla `solicitudes_acceso` y RPC público `registrar_solicitud_acceso`.
    - [`actualizacion-16.sql`](actualizacion-16.sql): columnas `gotas_default` y `gotas` en tipo `numeric` para dosis decimales en Vitaminas.
-4. En **Authentication → URL Configuration**, configura **Site URL** y **Redirect URLs** apuntando a tu URL de producción (ej. `https://rektres.github.io/NebuAppWeb/`).
+4. En **Authentication → URL Configuration**, configura **Site URL** y **Redirect URLs** apuntando a tu URL de producción (ej. `https://rektres.github.io/NebuApp-Privado/`).
 
 > **Nota para bases antiguas (v1/v2):** Si migras desde una versión que tenía módulos antiguos (*pastillas, controles antiguos, supermercado/compras*), ejecuta [`actualizacion-10.sql`](actualizacion-10.sql) para limpiar las tablas obsoletas.
 

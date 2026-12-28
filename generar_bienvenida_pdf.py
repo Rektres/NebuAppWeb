@@ -205,7 +205,7 @@ def generar_pdf_bienvenida(ruta_salida, nombres_padres=None, incluir_campo_edita
     c.setFillColor(blue_primary)
     c.drawString(margin_x + 14, card1_y + 40, "ENLACE OFICIAL DE ACCESO (WEB Y CELULAR)")
 
-    app_url = "https://rektres.github.io/NebuAppWeb/"
+    app_url = "https://rektres.github.io/NebuApp-Privado/"
     c.setFont(FONT_BOLD, 11.5)
     c.setFillColor(ink_dark)
     c.drawString(margin_x + 14, card1_y + 23, app_url)
@@ -413,7 +413,7 @@ def generar_pdf_bienvenida(ruta_salida, nombres_padres=None, incluir_campo_edita
     c.setFont(FONT_REG, 7.5)
     c.setFillColor(ink_muted)
     footer_left = "NebuApp — Rutinas del Bebé · Plataforma colaborativa para madres y padres"
-    footer_right = "Acceso web: https://rektres.github.io/NebuAppWeb/"
+    footer_right = "Acceso web: https://rektres.github.io/NebuApp-Privado/"
     c.drawString(margin_x, 22, footer_left)
     rw = c.stringWidth(footer_right, FONT_BOLD, 7.5)
     c.setFont(FONT_BOLD, 7.5)
