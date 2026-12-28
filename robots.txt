@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rektres.github.io/NebuApp-Privado/sitemap.xml
+Sitemap: https://rektres.github.io/NebuAppWeb/sitemap.xml

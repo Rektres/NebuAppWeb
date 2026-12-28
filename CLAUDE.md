@@ -13,7 +13,7 @@ Code, comments, README and commit messages are in **Spanish**. Match that. Commi
 There is nothing to build, lint or test. Verify changes by opening the app in a browser.
 
 - **Local dev**: `cp config.example.js config.js`, fill in `SUPABASE_URL` / `SUPABASE_ANON_KEY`, then serve the folder with any static server (all paths are relative). `app.js` falls back to a hardcoded production URL and anon key if `config.js` is missing or still has the placeholder. That is public by design: RLS protects the data.
-- **Deploy**: pushing to `main` on `git@github.com:Rektres/NebuApp-Privado.git` (private dev repo, `origin`) deploys automatically via `.github/workflows/deploy.yml`. The workflow writes `config.js` from repo Secrets and publishes to GitHub Pages (`https://rektres.github.io/NebuApp-Privado/`). The public showcase repo `Rektres/NebuAppWeb` (remote `showcase`, branch `Master`) holds only the clean showcase `README.md`.
+- **Deploy**: pushing to `main` on `git@github.com:Rektres/NebuAppWeb.git` (`origin`) deploys automatically via `.github/workflows/deploy.yml`. The workflow writes `config.js` from repo Secrets and publishes to GitHub Pages (`https://rektres.github.io/NebuAppWeb/`). Branch `Master` on `origin` holds only the clean showcase `README.md`.
 - **Cache busting (required on every release)**: `index.html` loads `styles.css`, `config.js`, `whatsapp.js` and `app.js` with `?v=X.Y.Z`. Bump all four to the new version. It should match the version in the commit message.
 - **Welcome PDF**: `python generar_bienvenida_pdf.py "Nombre1 y Nombre2" salida.pdf` (needs reportlab and Windows Segoe UI fonts). PDFs are gitignored.
 
