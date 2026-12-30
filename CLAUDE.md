@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-NebuApp / "Rutinas del Bebé": a mobile web app (PWA, Chilean Spanish, CLT timezone) for two parents to share and log one baby's routines: leche, comidas, vitaminas, pañales (Bristol scale), sueño, bitácora, juegos, alertas, stats with MINSAL/OMS growth curves, and info/niño sano controls. **No build step, no framework, no bundler, no package.json, no tests, no lint.** Plain HTML + CSS + vanilla JS served statically. The backend is Supabase (Postgres + Auth + RLS + RPC), plus a WhatsApp gateway (Evolution API) on a private VPS.
+NebuApp / "Rutinas del Bebé": a mobile web app (PWA, Chilean Spanish, CLT timezone) for two parents to share and log one baby's routines: leche, comidas, vitaminas, pañales (Bristol scale), sueño, bitácora, juegos, alertas, stats with MINSAL/OMS growth curves, and info/niño sano controls. **No build step, no framework, no bundler, no package.json on the frontend.** Plain HTML + CSS + vanilla JS served statically. The backend is 100% self-hosted on the private VPS (`nebuapp-postgres` PostgreSQL 16 on `127.0.0.1:5434` + `nebuapp-api` Node.js/Express on `127.0.0.1:3060`, exposed via Tailscale Funnel HTTPS at `https://rektressserver.tailda85b3.ts.net/nebu-api`), plus a WhatsApp gateway (Evolution API) on the same VPS. **Zero Supabase dependency.**
 
 Code, comments, README and commit messages are in **Spanish**. Match that. Commit style: `feat|fix|chore(scope): descripción (vX.Y.Z)`.
 
@@ -14,7 +14,7 @@ There is nothing to build, lint or test. Verify changes by opening the app in a 
 
 - **Local dev**: `cp config.example.js config.js`, fill in `SUPABASE_URL` / `SUPABASE_ANON_KEY`, then serve the folder with any static server (all paths are relative). `app.js` falls back to a hardcoded production URL and anon key if `config.js` is missing or still has the placeholder. That is public by design: RLS protects the data.
 - **Deploy**: pushing to `main` on `git@github.com:Rektres/NebuAppWeb.git` (`origin`) deploys automatically via `.github/workflows/deploy.yml`. The workflow writes `config.js` from repo Secrets and publishes to GitHub Pages (`https://rektres.github.io/NebuAppWeb/`). Branch `Master` on `origin` holds only the clean showcase `README.md`.
-- **Cache busting (required on every release)**: `index.html` loads `styles.css`, `config.js`, `whatsapp.js` and `app.js` with `?v=X.Y.Z`. Bump all four to the new version. It should match the version in the commit message.
+- **Cache busting (required on every release)**: `index.html` loads `styles.css`, `config.js`, `vps-client.js`, `whatsapp.js` and `app.js` with `?v=X.Y.Z`. Bump all five to the new version. It should match the version in the commit message.
 - **Welcome PDF**: `python generar_bienvenida_pdf.py "Nombre1 y Nombre2" salida.pdf` (needs reportlab and Windows Segoe UI fonts). PDFs are gitignored.
 
 ## Database

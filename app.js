@@ -1,17 +1,16 @@
 /* ============================================================
-   Rutinas del Bebé — lógica de la app (Vanilla JS + Supabase)
+   Rutinas del Bebé — lógica de la app (Vanilla JS + Backend propio VPS)
    ============================================================ */
 
-// Credenciales de Supabase: vienen de config.js (window.ENV).
-// Local: copia config.example.js como config.js. GitHub Pages: se genera
-// en el workflow de Actions desde los Secrets SUPABASE_URL / SUPABASE_ANON_KEY.
+// Endpoint del backend propio en VPS (config.js o URL de producción por defecto).
 const ENV = window.ENV || {};
-const configurado = ENV.SUPABASE_URL && !ENV.SUPABASE_URL.includes('TU-PROYECTO');
+const DEFAULT_VPS_API_URL = 'https://rektressserver.tailda85b3.ts.net/nebu-api';
+const API_URL = (ENV.API_URL && !String(ENV.API_URL).includes('TU-VPS'))
+  ? String(ENV.API_URL).replace(/\/+$/, '')
+  : DEFAULT_VPS_API_URL;
+const configurado = typeof window.createVpsClient === 'function' && Boolean(API_URL);
 
-const db = supabase.createClient(
-  configurado ? ENV.SUPABASE_URL : 'https://iseevvlfdjdsrxtxicvu.supabase.co',
-  ENV.SUPABASE_ANON_KEY || 'sb_publishable_vAGgN8aMen8mk6NRU1qSwQ_McgBI603'
-);
+const db = configurado ? window.createVpsClient(API_URL) : null;
 window.db = db;
 
 // ---------- Helpers ----------
@@ -119,26 +118,25 @@ function toISO(fecha, hora) {
   return new Date(`${fecha}T${hora}`).toISOString();
 }
 
-function esErrorPausaSupabase(err) {
+function esErrorConexionBackend(err) {
   if (!err) return false;
   const str = typeof err === 'string' ? err : `${err.message || ''} ${err.code || ''} ${err.details || ''}`;
-  return /schema cache|PGRST002|service unavailable/i.test(str);
+  return /failed to fetch|networkerror|service unavailable|bad gateway|502|503/i.test(str);
 }
 
-const MENSAJE_PAUSA_SUPABASE = '⚠️ Base de datos pausada en Supabase por inactividad. Ingresa al panel de Supabase y pulsa "Restore Project" para reactivarla.';
+const MENSAJE_ERROR_BACKEND = '⚠️ No se pudo conectar con el servidor de NebuApp en la VPS. Verifica tu conexión o el estado del servicio.';
 
 let toastTimer;
 function toast(msg, isError = false) {
   const t = $('toast');
-  if (esErrorPausaSupabase(msg)) {
-    msg = MENSAJE_PAUSA_SUPABASE;
-    isError = true;
+  if (isError && esErrorConexionBackend(msg)) {
+    msg = MENSAJE_ERROR_BACKEND;
   }
   t.textContent = msg;
   t.classList.toggle('error', isError);
   t.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add('hidden'), typeof msg === 'string' && msg.includes('Supabase') ? 9000 : 3200);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), typeof msg === 'string' && msg.includes('VPS') ? 7000 : 3200);
 }
 
 // Inputs de fecha/hora sincronizados automáticamente con la hora actual
@@ -6805,20 +6803,6 @@ function iniciarAutoRefresh() {
   } catch (e) {
     console.warn('Web Worker en segundo plano no disponible:', e);
   }
-
-  // 4. Suscripción Supabase Realtime para sincronización instantánea adicional
-  try {
-    if (bebe?.id) {
-      realtimeChannel = db
-        .channel(`realtime_bebe_${bebe.id}`)
-        .on('postgres_changes', { event: '*', schema: 'public', filter: `bebe_id=eq.${bebe.id}` }, () => {
-          recargarDatos(false);
-        })
-        .subscribe();
-    }
-  } catch (e) {
-    console.warn('Supabase Realtime no disponible:', e);
-  }
 }
 
 function detenerAutoRefresh() {
@@ -6834,14 +6818,10 @@ function detenerAutoRefresh() {
     bgWorker.terminate();
     bgWorker = null;
   }
-  if (realtimeChannel) {
-    db.removeChannel(realtimeChannel);
-    realtimeChannel = null;
-  }
 }
 
 // Al regresar a la pestaña, desbloquear pantalla o enfocar la ventana:
-// Sincronizar hora actual y recargar datos remotos de Supabase
+// Sincronizar hora actual y recargar datos remotos desde el backend VPS
 document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && appStarted && bebe?.id) {
     sincronizarHorasActuales();
@@ -6951,7 +6931,7 @@ $('authForm').addEventListener('submit', async (e) => {
     if (msg === 'Invalid login credentials') msg = 'Correo o contraseña incorrectos';
     else if (msg === 'Email not confirmed' || /email not confirmed/i.test(msg)) msg = 'Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o pide al administrador confirmar tu cuenta.';
     else if (/database error/i.test(msg)) msg = 'Este correo no está autorizado para registrarse.';
-    else if (esErrorPausaSupabase(err)) msg = MENSAJE_PAUSA_SUPABASE;
+    else if (esErrorConexionBackend(err)) msg = MENSAJE_ERROR_BACKEND;
     $('authError').textContent = msg;
     $('authError').classList.remove('hidden');
   } finally {
@@ -7976,7 +7956,7 @@ $('formSolicitudAcceso')?.addEventListener('submit', async (e) => {
     `👨 Nombre completo Padre / Madre 2: ${nombrePadre2}`,
     `✉️ Correo Padre / Madre 2: ${correoPadre2}`,
     ``,
-    `--- SQL para autorizar manualmente en Supabase ---`,
+    `--- SQL para autorizar manualmente en PostgreSQL (VPS) ---`,
     sqlWhitelist,
   ].join('\n');
 
@@ -8015,8 +7995,8 @@ $('formSolicitudAcceso')?.addEventListener('submit', async (e) => {
       }),
     }).then((r) => r.ok).catch(() => false);
 
-    // 3. Registro en Supabase (si la función RPC registrar_solicitud_acceso está activa)
-    const pSupabase = (db && typeof db.rpc === 'function')
+    // 3. Registro en base de datos VPS (RPC registrar_solicitud_acceso)
+    const pBackendDb = (db && typeof db.rpc === 'function')
       ? db.rpc('registrar_solicitud_acceso', {
           p_nombre_bebe: nombreBebe,
           p_nombre_padre_1: nombrePadre1,
@@ -8026,7 +8006,7 @@ $('formSolicitudAcceso')?.addEventListener('submit', async (e) => {
         }).then(({ error }) => !error).catch(() => false)
       : Promise.resolve(false);
 
-    const [okFs, okApi, okDb] = await Promise.all([pFormSubmit, pContactApi, pSupabase]);
+    const [okFs, okApi, okDb] = await Promise.all([pFormSubmit, pContactApi, pBackendDb]);
     enviadoRemoto = Boolean(okFs || okApi || okDb);
   } catch {}
 
@@ -8141,7 +8121,7 @@ precargarCredenciales();
 
 if (!configurado) {
   showAuth();
-  $('authError').textContent = '⚠️ Falta config.js con SUPABASE_URL y SUPABASE_ANON_KEY (ver config.example.js)';
+  $('authError').textContent = '⚠️ Falta vps-client.js o API_URL en config.js';
   $('authError').classList.remove('hidden');
 } else {
   let entrando = false;

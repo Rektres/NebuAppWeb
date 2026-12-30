@@ -28,7 +28,7 @@ const DEFAULT_WSP_CONFIG = {
 
 /**
  * Obtiene la configuración actual de WhatsApp combinando localStorage y datos sincronizados del bebé.
- * La configuración compartida en Supabase (bebe.whatsapp_config) tiene máxima prioridad para que
+ * La configuración compartida en el backend VPS (bebe.whatsapp_config) tiene máxima prioridad para que
  * cualquier ajuste realizado por mamá o papá sea compartido inmediatamente entre ambos.
  */
 function getWhatsAppConfig(bebe = null) {
@@ -64,7 +64,7 @@ function getWhatsAppConfig(bebe = null) {
   }
 
   const hasBebeCfg = bebeCfg && typeof bebeCfg === 'object' && Object.keys(bebeCfg).length > 0;
-  // Si existe en Supabase, prevalece para ambos padres; sino usa almacenamiento local y defaults
+  // Si existe en el backend remoto, prevalece para ambos padres; sino usa almacenamiento local y defaults
   const merged = hasBebeCfg
     ? { ...DEFAULT_WSP_CONFIG, ...localCfg, ...bebeCfg }
     : { ...DEFAULT_WSP_CONFIG, ...localCfg };
@@ -86,7 +86,7 @@ function getWhatsAppConfig(bebe = null) {
 }
 
 /**
- * Guarda la configuración de WhatsApp tanto localmente como en Supabase si está disponible.
+ * Guarda la configuración de WhatsApp tanto localmente como en el backend VPS si está disponible.
  */
 async function saveWhatsAppConfig(cfg, bebeId = null, dbClient = null) {
   try {
@@ -103,7 +103,7 @@ async function saveWhatsAppConfig(cfg, bebeId = null, dbClient = null) {
         .eq('id', bebeId);
     } catch (e) {
       // Si la columna aún no existe en Supabase, no interrumpe la ejecución
-      console.info('Aviso: Columna whatsapp_config no encontrada en tabla bebes de Supabase (guardado solo local).');
+      console.info('Aviso: No se pudo guardar whatsapp_config en backend remoto (guardado solo local).');
     }
   }
 }
@@ -1232,11 +1232,11 @@ async function verificarYDespacharAlertasWhatsApp(cache = {}, contexto = {}) {
       return { alertas: evaluarAlertasRutina(cache), enviadas: 0 };
     }
 
-    // 1. Verificación de sesión Supabase activa
+    // 1. Verificación de sesión activa en el backend VPS
     try {
       const { data: sessionData, error: sessErr } = await dbClient.auth.getSession();
       if (sessErr || !sessionData?.session) {
-        console.warn('[WhatsApp Alertas] Sesión de Supabase no disponible o expirada. Despacho omitido.');
+        console.warn('[WhatsApp Alertas] Sesión no disponible o expirada. Despacho omitido.');
         return { alertas: evaluarAlertasRutina(cache), enviadas: 0 };
       }
     } catch (e) {

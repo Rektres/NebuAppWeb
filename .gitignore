@@ -1,5 +1,10 @@
-# Credenciales locales de Supabase (en Pages las genera GitHub Actions desde los Secrets)
+# Configuración local (en Pages la genera GitHub Actions)
 config.js
+
+# Backend VPS (secretos y volumen de datos)
+backend/.env
+backend/node_modules/
+backend/pgdata/
 
 # Documentos locales y PDFs
 *.pdf

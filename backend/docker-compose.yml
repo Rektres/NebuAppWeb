@@ -1,0 +1,53 @@
+services:
+  nebuapp-postgres:
+    image: postgres:16-alpine
+    container_name: nebuapp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nebuapp}
+      POSTGRES_USER: ${POSTGRES_USER:-nebuapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+      TZ: America/Santiago
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nebuapp} -d ${POSTGRES_DB:-nebuapp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    networks:
+      - nebuapp_net
+
+  nebuapp-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nebuapp-api
+    restart: unless-stopped
+    depends_on:
+      nebuapp-postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3060
+      DATABASE_URL: postgres://${POSTGRES_USER:-nebuapp}:${POSTGRES_PASSWORD}@nebuapp-postgres:5432/${POSTGRES_DB:-nebuapp}
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET en .env}
+      JWT_EXPIRES_DAYS: ${JWT_EXPIRES_DAYS:-30}
+      TZ: America/Santiago
+    ports:
+      - "127.0.0.1:3060:3060"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3060/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+    networks:
+      - nebuapp_net
+
+networks:
+  nebuapp_net:
+    driver: bridge

@@ -1,7 +1,6 @@
-// Copia este archivo como config.js y pon tus credenciales de Supabase
-// (Dashboard → Project Settings → API). config.js NO se sube al repo:
-// en GitHub Pages lo genera el workflow de Actions desde los Secrets.
+// Copia este archivo como config.js si deseas apuntar a otra instancia local o de pruebas.
+// Por defecto apunta al backend propio de NebuApp en tu VPS (Tailscale Funnel HTTPS).
+
 window.ENV = {
-  SUPABASE_URL: 'https://TU-PROYECTO.supabase.co',
-  SUPABASE_ANON_KEY: 'TU_ANON_KEY',
+  API_URL: 'https://rektressserver.tailda85b3.ts.net/nebu-api',
 };

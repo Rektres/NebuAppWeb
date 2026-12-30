@@ -14,9 +14,8 @@ import urllib.error
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-# Configuración del Gateway y Supabase
-SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://iseevvlfdjdsrxtxicvu.supabase.co')
-SUPABASE_ANON_KEY = os.environ.get('SUPABASE_ANON_KEY', 'sb_publishable_vAGgN8aMen8mk6NRU1qSwQ_McgBI603')
+# Configuración del Gateway WhatsApp y Backend propio en VPS
+NEBU_API_URL = os.environ.get('NEBU_API_URL', 'http://127.0.0.1:3060')
 EVOLUTION_API_URL = os.environ.get('EVOLUTION_API_URL', 'http://127.0.0.1:8080')
 EVOLUTION_API_KEY = os.environ.get('EVOLUTION_API_KEY', 'NebuAppWspKey_2026_Secure!')
 EVOLUTION_INSTANCE = os.environ.get('EVOLUTION_INSTANCE', 'nebuapp')
@@ -67,11 +66,9 @@ def calcular_tramos_sueno_dia(registro, dia_key):
         print(f"Error procesando tramo de sueño: {e}", file=sys.stderr)
         return 0
 
-def obtener_datos_supabase():
-    url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/rpc/obtener_informe_diario_bebe"
+def obtener_datos_backend():
+    url = f"{NEBU_API_URL.rstrip('/')}/rest/v1/rpc/obtener_informe_diario_bebe"
     headers = {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': f'Bearer {SUPABASE_ANON_KEY}',
         'Content-Type': 'application/json'
     }
     req = urllib.request.Request(url, data=json.dumps({}).encode('utf-8'), headers=headers, method='POST')
@@ -82,9 +79,9 @@ def obtener_datos_supabase():
                 return json.loads(body)
     except urllib.error.HTTPError as e:
         err_msg = e.read().decode('utf-8', errors='ignore')
-        print(f"[Aviso] HTTP {e.code} llamando RPC Supabase: {err_msg}", file=sys.stderr)
+        print(f"[Aviso] HTTP {e.code} llamando RPC VPS: {err_msg}", file=sys.stderr)
     except Exception as e:
-        print(f"[Error] Fallo al consultar Supabase: {e}", file=sys.stderr)
+        print(f"[Error] Fallo al consultar backend VPS: {e}", file=sys.stderr)
     return None
 
 def generar_informe(data, ahora_cl):
@@ -276,28 +273,21 @@ def enviar_whatsapp(texto, destinatario=NEBU_GROUP_JID):
         print(f"[Error] Fallo al enviar WhatsApp a {destinatario}: {e}", file=sys.stderr)
         return False
 
-def marcar_informe_en_supabase(bebe_id, hoy_key, bebe_cfg):
-    """Actualiza en Supabase que el informe del día hoy_key ya fue despachado para sincronizar clientes web."""
+def marcar_informe_en_backend(bebe_id, hoy_key):
+    """Actualiza en la BD de la VPS que el informe del día hoy_key ya fue despachado para sincronizar clientes web."""
     if not bebe_id:
         return
-    url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/bebes?id=eq.{bebe_id}"
-    cfg_copia = dict(bebe_cfg) if isinstance(bebe_cfg, dict) else {}
-    cfg_copia['ultimoInformeFecha'] = hoy_key
-    payload = {'whatsapp_config': cfg_copia}
-    headers = {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': f'Bearer {SUPABASE_ANON_KEY}',
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-    }
+    url = f"{NEBU_API_URL.rstrip('/')}/rpc/marcar_informe_diario_enviado"
+    payload = {'bebe_id': bebe_id, 'fecha': hoy_key}
+    headers = {'Content-Type': 'application/json'}
     data_bytes = json.dumps(payload).encode('utf-8')
-    req = urllib.request.Request(url, data=data_bytes, headers=headers, method='PATCH')
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method='POST')
     try:
         with urllib.request.urlopen(req, timeout=10) as res:
             if res.status in (200, 204):
-                print(f"[OK] Supabase sincronizado: ultimoInformeFecha = {hoy_key}")
+                print(f"[OK] Backend VPS sincronizado: ultimoInformeFecha = {hoy_key}")
     except Exception as e:
-        print(f"[Aviso] No se pudo sincronizar Supabase tras despacho de informe: {e}", file=sys.stderr)
+        print(f"[Aviso] No se pudo sincronizar backend VPS tras despacho de informe: {e}", file=sys.stderr)
 
 def main():
     force = '--force' in sys.argv
@@ -320,9 +310,9 @@ def main():
         print(f"[Info] El informe para {hoy_key} ya fue despachado previamente a las {state.get('enviado_en')}. Saliendo.")
         return
 
-    data = obtener_datos_supabase()
+    data = obtener_datos_backend()
     if not data or not data.get('ok'):
-        print("[Aviso] No se pudieron obtener datos remotos desde Supabase (o función no ejecutada aún). El cliente web gestionará el despacho.")
+        print("[Aviso] No se pudieron obtener datos remotos desde el backend VPS. El cliente web gestionará el despacho.")
         return
 
     informe = generar_informe(data, ahora_cl)
@@ -359,7 +349,7 @@ def main():
             print(f"[Aviso] No se pudo guardar archivo de estado: {e}", file=sys.stderr)
 
         bebe_id = bebe.get('id')
-        marcar_informe_en_supabase(bebe_id, hoy_key, bebe_cfg)
+        marcar_informe_en_backend(bebe_id, hoy_key)
 
 if __name__ == '__main__':
     main()

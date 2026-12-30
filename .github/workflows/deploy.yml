@@ -20,12 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generar config.js desde los Secrets
+      - name: Generar config.js para el Backend propio en VPS
         run: |
           cat > config.js <<EOF
           window.ENV = {
-            SUPABASE_URL: '${{ secrets.SUPABASE_URL }}',
-            SUPABASE_ANON_KEY: '${{ secrets.SUPABASE_ANON_KEY }}',
+            API_URL: '${{ secrets.NEBU_API_URL || 'https://rektressserver.tailda85b3.ts.net/nebu-api' }}',
           };
           EOF
 
