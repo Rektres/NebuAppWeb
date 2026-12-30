@@ -90,3 +90,10 @@ Antes de dar cualquier tarea por entregada, es obligatorio:
    - **Qué solución se implementó:** Estrategia técnica y decisiones adoptadas.
    - **Cómo se implementó:** Modificaciones específicas por archivo, componentes, hooks y configuraciones (con enlaces de archivo en formato `file://` y barras inclinadas `/`).
    - **Cómo quedó luego de implementado:** Validación de funcionamiento, pruebas y verificación en GitHub Actions / CI y producción.
+
+---
+
+### 4. Regla Obligatoria: Cero Tareas Colgadas y Control Anti-Bucles
+1. **Higiene de tareas en segundo plano:** Antes de cerrar cualquier entrega —y cada vez que se descarte un comando que quedó en segundo plano para cambiar de enfoque— verificar `manage_task(Action: "list")` y cancelar con `manage_task(Action: "kill")` cualquier proceso huérfano, fallido o bloqueado en `stdin`.
+2. **SSH seguro desde Windows PowerShell 5.1:** No usar comillas dobles anidadas (`\"`) dentro de `ssh host '...'`. Usar `ssh -n -o BatchMode=yes -o ConnectTimeout=8` para comandos simples o entubar un here-string (`@' ... '@ | ssh -o BatchMode=yes host python3 -`).
+3. **Límite anti-bucles (máximo 5 iteraciones):** Si una misma ruta falla de forma repetida, cancelar sus procesos pendientes al llegar como máximo a 5 intentos y pivotar a una alternativa distinta.
